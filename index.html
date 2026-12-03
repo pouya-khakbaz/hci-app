@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+    <!-- "Add to Home Screen" on iPhone opens the app full screen, without the browser bars. -->
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="theme-color" content="#111111" />
+    <title>StreetSmart</title>
+  </head>
+  <body>
+    <!-- HTA 1.1: "Put on glasses" -->
+    <div id="start-screen" class="screen">
+      <div class="start-card">
+        <h1>StreetSmart</h1>
+        <p>Survey missions for campus accessibility. This phone stands in for the StreetSmart AR glasses.</p>
+        <p>Hold the phone sideways at eye level, or put it in a Google Cardboard viewer.</p>
+        <div class="choices">
+          <button id="start-cardboard" class="primary">Use with Cardboard</button>
+          <button id="start-handheld">Hold the phone</button>
+        </div>
+        <p>When asked, allow the camera, motion sensors and location. The camera picture and your position stay on this phone: nothing is recorded or sent anywhere.</p>
+        <!-- Facilitator only: shown when the address ends with ?facilitator=1 -->
+        <button id="open-setup" hidden>Route setup (facilitator)</button>
+      </div>
+    </div>
+
+    <div id="setup-screen" class="screen" hidden></div>
+
+    <div id="rotate-note" class="screen">
+      <div class="start-card"><h1>Turn your phone sideways</h1><p>StreetSmart works in landscape.</p></div>
+    </div>
+
+    <main id="app" hidden></main>
+    <button id="frame-button" hidden aria-label="Frame button">Frame<br />button</button>
+    <div id="notice" class="small-note" hidden></div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

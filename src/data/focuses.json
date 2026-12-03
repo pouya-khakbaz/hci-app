@@ -1,0 +1,44 @@
+[
+  {
+    "id": "step-free",
+    "label": "Step-free access",
+    "subtitle": "Kerbs, ramps, slopes, crossings",
+    "icon": "walk",
+    "checklist": ["Dropped kerbs at crossings", "Slopes and ramps", "Path surface", "Path width", "Anything blocking the path"],
+    "categories": [
+      { "id": "missing-dropped-kerb", "label": "Missing dropped kerb" },
+      { "id": "steep-slope", "label": "Steep slope" },
+      { "id": "damaged-surface", "label": "Damaged surface" },
+      { "id": "narrow-path", "label": "Narrow path" },
+      { "id": "crossing-problem", "label": "Crossing problem" },
+      { "id": "obstruction", "label": "Obstruction" },
+      { "id": "other", "label": "Other" }
+    ]
+  },
+  {
+    "id": "tactile",
+    "label": "Tactile & signage",
+    "subtitle": "Tactile paving, signs, obstacles",
+    "icon": "tactile",
+    "checklist": ["Tactile paving at crossings and steps", "Signs you can read and follow", "Obstacles at head height", "Anything blocking the path"],
+    "categories": [
+      { "id": "tactile-paving", "label": "Missing or damaged tactile paving" },
+      { "id": "unclear-sign", "label": "Unclear or missing sign" },
+      { "id": "head-height-obstacle", "label": "Head-height obstacle" },
+      { "id": "obstruction", "label": "Obstruction" },
+      { "id": "other", "label": "Other" }
+    ]
+  },
+  {
+    "id": "lighting",
+    "label": "Lighting",
+    "subtitle": "Dark spots, broken lights",
+    "icon": "light",
+    "checklist": ["Lights that are off or broken", "Dark spots on the path (best after sunset)"],
+    "categories": [
+      { "id": "broken-light", "label": "Broken light" },
+      { "id": "dark-spot", "label": "Dark spot" },
+      { "id": "other", "label": "Other" }
+    ]
+  }
+]

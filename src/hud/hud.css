@@ -1,0 +1,776 @@
+/* StreetSmart HUD styles.
+ *
+ * All colours and panel styles are CSS variables here, so the design spec
+ * (docs/design-spec.md, when it arrives) can be applied in one place.
+ * Current values follow the four Figma mock-ups (decision D3):
+ * one colour per meaning - teal = guidance, red = recording,
+ * yellow = selected feature, amber = warning.
+ *
+ * Sizes use "cqmin" units: 1cqmin = 1% of the smaller side of one eye view.
+ * So the HUD scales itself for a laptop, a phone, or half a phone (Cardboard).
+ */
+
+:root {
+  --panel-bg: rgba(38, 38, 40, 0.74);
+  --panel-border: rgba(255, 255, 255, 0.55);
+  --panel-radius: 2.2cqmin;
+  --text: #ffffff;
+  --text-muted: rgba(255, 255, 255, 0.78);
+  --c-guide: #6fc1c1; /* guidance: arrows, route */
+  --c-record: #c9474c; /* recording: Report barrier, Submit */
+  --c-feature: #f4d03f; /* the feature you selected */
+  --c-warn: #f5a524; /* warnings */
+  --c-checked: #8a8f94; /* already checked sections */
+  --font: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  background: #111;
+  color: var(--text);
+  font-family: var(--font);
+  overflow: hidden;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  touch-action: none;
+}
+
+/* ---- the views ("eyes") -------------------------------------------------- */
+
+#app {
+  position: fixed;
+  inset: 0;
+  display: flex;
+}
+#app[hidden] {
+  display: none;
+}
+
+.eye {
+  position: relative;
+  flex: 1;
+  overflow: hidden;
+  container-type: size; /* makes cqmin units work */
+  /* Shown when there is no camera (e.g. desktop preview): a plain sky and ground. */
+  background: linear-gradient(#6d7f93 0%, #9aa8b5 48%, #6b6b66 52%, #4a4a46 100%);
+}
+
+/* Cardboard: two views side by side with a thin divider for lining up the viewer. */
+#app.stereo .eye + .eye {
+  border-left: 2px solid #000;
+}
+
+.eye video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.world-layer,
+.hud {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.hud {
+  font-size: 4cqmin;
+  line-height: 1.25;
+}
+#app.stereo .hud {
+  font-size: 3.7cqmin; /* the Cardboard lenses magnify, so slightly smaller text still reads well */
+}
+.hud button,
+.hud .panel {
+  pointer-events: auto;
+}
+
+/* ---- world-locked things --------------------------------------------------- */
+/* The world adapter sets --dx / --dy (pixels from the centre of the view) every frame. */
+
+.world-panel,
+.marker,
+.pin {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(calc(-50% + var(--dx, 0px)), calc(-50% + var(--dy, 0px)));
+}
+/* Panels that open BESIDE the selected feature: their left edge sits just to
+   the right of it, so the feature stays visible (UR3). */
+.world-panel.beside {
+  transform: translate(calc(12cqmin + var(--dx, 0px)), calc(-50% + var(--dy, 0px)));
+}
+[data-offscreen='true'] {
+  visibility: hidden;
+}
+
+/* The feature you selected: a yellow outline (mock-up "crossing"). */
+.marker {
+  width: 18cqmin;
+  height: 9cqmin;
+  border: 0.8cqmin solid var(--c-feature);
+  background: rgba(244, 208, 63, 0.25);
+  border-radius: 1cqmin;
+  box-shadow: 0 0 2cqmin rgba(0, 0, 0, 0.5);
+}
+.marker.saved {
+  width: 5cqmin;
+  height: 5cqmin;
+  border-radius: 50%;
+  background: var(--c-feature);
+  border-width: 0.5cqmin;
+  border-color: #fff;
+}
+
+/* Guidance arrow (teal), drawn low in the view so the path ahead stays clear. */
+.guide-arrow {
+  position: absolute;
+  left: 50%;
+  bottom: 12%;
+  width: 14cqmin;
+  height: 14cqmin;
+  margin-left: -7cqmin;
+  color: var(--c-guide);
+  filter: drop-shadow(0 0 1cqmin rgba(0, 0, 0, 0.6));
+  transition: transform 0.15s linear;
+}
+.guide-arrow[hidden] {
+  display: none;
+}
+
+/* Crosshair / gaze dot in the centre of the view. */
+.reticle {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 2cqmin;
+  height: 2cqmin;
+  margin: -1cqmin 0 0 -1cqmin;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.9);
+  box-shadow: 0 0 0 0.4cqmin rgba(0, 0, 0, 0.4);
+  pointer-events: none;
+  display: none;
+}
+/* Small gaze dot on menu screens... */
+.eye:is([data-state='MISSION_MAP'], [data-state='CHOOSE_FOCUS'], [data-state='CHOOSE_MISSION'],
+    [data-state='CATEGORY'], [data-state='DETAILS'], [data-state='PREVIEW'], [data-state='SUBMITTED'],
+    [data-state='SUMMARY']) .reticle {
+  display: block;
+}
+/* ...and a larger selection circle when choosing a feature (UR3). */
+.eye[data-state='TARGETING'] .reticle {
+  display: block;
+  width: 12cqmin;
+  height: 12cqmin;
+  margin: -6cqmin 0 0 -6cqmin;
+  background: transparent;
+  border: 0.6cqmin solid var(--c-feature);
+}
+
+/* ---- panels ------------------------------------------------------------------ */
+
+.panel {
+  background: var(--panel-bg);
+  border: 1px solid var(--panel-border);
+  border-radius: var(--panel-radius);
+  padding: 2.4cqmin 3.2cqmin;
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  box-shadow: 0 1cqmin 4cqmin rgba(0, 0, 0, 0.35);
+}
+.panel h2 {
+  margin: 0 0 1cqmin;
+  font-size: 1.35em;
+  font-weight: 600;
+}
+.panel h3 {
+  margin: 0;
+  font-size: 1.15em;
+  font-weight: 500;
+}
+.panel p {
+  margin: 0.4em 0;
+}
+.panel header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 2cqmin;
+  border-bottom: 1px solid var(--panel-border);
+  padding-bottom: 1.5cqmin;
+  margin-bottom: 1.5cqmin;
+}
+.panel footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 2cqmin;
+  margin-top: 2cqmin;
+}
+
+.world-panel {
+  width: min(72cqw, 110cqmin);
+}
+.world-panel.wide {
+  width: min(86cqw, 150cqmin);
+}
+.world-panel.narrow {
+  width: min(64cqw, 84cqmin);
+}
+
+/* Head-locked positions: corners and sides only, centre kept clear (UR2). */
+.corner,
+.side {
+  position: absolute;
+  max-width: 46cqw;
+}
+.top-left {
+  top: 4cqmin;
+  left: 4cqmin;
+}
+.top-right {
+  top: 4cqmin;
+  right: 4cqmin;
+}
+.bottom-right {
+  bottom: 12cqmin;
+  right: 4cqmin;
+}
+.side.left {
+  left: 4cqmin;
+  top: 4cqmin;
+  max-height: calc(100% - 16cqmin); /* stay above the hint chips */
+  max-width: 40cqw;
+  overflow: hidden;
+}
+#app.stereo .top-left,
+#app.stereo .side.left {
+  left: 9cqmin; /* keep away from the lens edge in Cardboard */
+}
+#app.stereo .top-right,
+#app.stereo .bottom-right {
+  right: 9cqmin;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 1.6cqmin;
+}
+.row.end {
+  justify-content: flex-end;
+  margin-top: 1.5cqmin;
+}
+.column {
+  display: flex;
+  flex-direction: column;
+  gap: 1.4cqmin;
+  margin: 1.5cqmin 0;
+}
+.stack {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 1.6cqmin;
+}
+.muted {
+  color: var(--text-muted);
+}
+.small-note {
+  background: var(--panel-bg);
+  border-radius: 99px;
+  padding: 0.6cqmin 2cqmin;
+  font-size: 0.8em;
+}
+
+.icon {
+  width: 1.3em;
+  height: 1.3em;
+  flex: none;
+  vertical-align: -0.25em;
+}
+
+.warn {
+  color: var(--text);
+  white-space: nowrap;
+  font-size: 0.9em;
+}
+.warn .icon {
+  color: var(--c-warn);
+}
+
+/* Guidance card (mock-up "Turn left") */
+.guide-card {
+  display: flex;
+  gap: 2cqmin;
+  align-items: flex-start;
+}
+.guide-icon .icon {
+  width: 2.4em;
+  height: 2.4em;
+  color: var(--c-guide);
+}
+.distance {
+  color: var(--c-guide);
+  font-weight: 600;
+}
+
+.nav-status {
+  font-size: 0.75em;
+  color: var(--text-muted);
+}
+
+/* Light bar (Lighting focus): right edge, below the top-right card,
+   above the bottom-right buttons, never in the centre (UR2). */
+.light-meter {
+  position: absolute;
+  right: 4cqmin;
+  top: 18cqmin;
+  height: 40cqh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1cqmin;
+  font-size: 0.75em;
+  background: var(--panel-bg);
+  border: 1px solid var(--panel-border);
+  border-radius: var(--panel-radius);
+  padding: 1.4cqmin 1.6cqmin;
+}
+#app:not(.stereo) .light-meter {
+  right: 19vmin; /* handheld: leave room for the round frame button */
+}
+#app.stereo .light-meter {
+  right: 9cqmin;
+}
+.light-title {
+  white-space: nowrap;
+}
+.light-bar {
+  position: relative;
+  flex: 1;
+  width: 4cqmin;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.15);
+  overflow: hidden;
+}
+.light-fill {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: calc(var(--level, 0) * 100%);
+  background: linear-gradient(#fff, #cfd6dc);
+  transition: height 0.2s linear;
+}
+.light-meter[data-band='dark'] .light-fill {
+  background: var(--c-warn); /* warning colour: possible dark spot */
+}
+/* Marks where "Dark" and "Dim" begin */
+.light-bar .mark {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: rgba(0, 0, 0, 0.7);
+}
+.light-bar .mark.dark {
+  bottom: calc(var(--dark) * 100%);
+}
+.light-bar .mark.dim {
+  bottom: calc(var(--dim) * 100%);
+}
+.light-reading {
+  white-space: nowrap;
+  font-weight: 600;
+}
+.light-meter[data-band='dark'] .light-reading {
+  color: var(--c-warn);
+}
+
+/* Survey checklist */
+.checklist ul {
+  margin: 0.4em 0 0;
+  padding-left: 1.1em;
+  font-size: 0.85em;
+}
+.checklist li {
+  margin: 0.15em 0;
+}
+.recorded {
+  color: var(--c-feature);
+}
+
+/* ---- buttons ------------------------------------------------------------------ */
+
+.btn,
+.option {
+  font: inherit;
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid var(--panel-border);
+  border-radius: 1.6cqmin;
+  padding: 1.2cqmin 2.6cqmin;
+  cursor: pointer;
+  text-align: left;
+}
+.btn.primary {
+  background: rgba(240, 240, 240, 0.92);
+  color: #111;
+  font-weight: 600;
+}
+.btn.record {
+  background: var(--c-record);
+  border-color: transparent;
+  font-weight: 600;
+}
+.btn.small {
+  padding: 0.5cqmin 1.6cqmin;
+  font-size: 0.85em;
+}
+.btn.chosen,
+.option.chosen {
+  border-color: var(--c-feature);
+  box-shadow: inset 0 0 0 0.4cqmin var(--c-feature);
+}
+
+/* The option you are looking at (Cardboard gaze) or hovering (desktop). */
+.gazed {
+  outline: 0.6cqmin solid #fff;
+  outline-offset: 0.3cqmin;
+  background: rgba(255, 255, 255, 0.28);
+}
+@media (hover: hover) {
+  .btn:hover,
+  .option:hover {
+    background: rgba(255, 255, 255, 0.22);
+  }
+}
+.btn.primary.gazed {
+  background: #fff;
+}
+
+.options {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1cqmin;
+}
+.option {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 2.4cqmin;
+  background: transparent;
+  border-color: transparent;
+}
+.option span {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+.option strong {
+  font-weight: 500;
+  font-size: 1.15em;
+}
+.option small {
+  font-size: 0.9em;
+  color: var(--text-muted);
+}
+.options.compact .option {
+  padding: 0.8cqmin 2cqmin;
+  background: rgba(255, 255, 255, 0.08);
+}
+.tag {
+  font-style: normal;
+  font-size: 0.75em;
+  color: #111;
+  background: var(--c-feature);
+  border-radius: 99px;
+  padding: 0.2cqmin 1.4cqmin;
+}
+
+/* Preview list */
+.preview {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 1.2cqmin 2.4cqmin;
+  align-items: center;
+  margin: 1.5cqmin 0;
+}
+.preview dt {
+  color: var(--text-muted);
+}
+.preview dd {
+  margin: 0;
+}
+
+.stats {
+  list-style: none;
+  padding: 0;
+  margin: 1cqmin 0;
+}
+.stats strong {
+  font-size: 1.3em;
+}
+
+/* ---- map ---------------------------------------------------------------------- */
+
+.map {
+  width: 100%;
+  height: 34cqmin;
+  background: rgba(20, 20, 22, 0.75);
+  border-radius: 2cqmin;
+  font-size: 4.6px; /* in map units: the map is 120 units wide */
+}
+.map .block {
+  fill: #2c2c2f;
+}
+.map .street {
+  stroke: #4a4a4e;
+  stroke-width: 3;
+  fill: none;
+}
+.map .route {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 1.2;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 0 1.2px #fff);
+}
+.map text {
+  fill: #ddd;
+}
+.map .start {
+  fill: #fff;
+}
+.dot.unchecked {
+  fill: var(--c-guide);
+  background: var(--c-guide);
+}
+.dot.checked {
+  fill: var(--c-checked);
+  background: var(--c-checked);
+}
+.legend {
+  display: flex;
+  gap: 4cqmin;
+  font-size: 0.8em;
+  margin-top: 1cqmin;
+  color: var(--text-muted);
+}
+.legend i {
+  display: inline-block;
+  width: 0.8em;
+  height: 0.8em;
+  border-radius: 50%;
+}
+.mission .row {
+  justify-content: space-between;
+  margin-bottom: 1cqmin;
+}
+.meta {
+  font-size: 0.85em;
+  color: var(--text-muted);
+}
+
+/* ---- hint chips and warnings ------------------------------------------------------ */
+
+.hints {
+  position: absolute;
+  left: 50%;
+  bottom: 3cqmin;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 1.6cqmin;
+  white-space: nowrap;
+  font-size: 0.7em;
+}
+.chip {
+  background: rgba(0, 0, 0, 0.6);
+  border-radius: 99px;
+  padding: 0.6cqmin 2cqmin;
+}
+.chip b {
+  color: var(--c-guide);
+  font-weight: 600;
+  margin-right: 0.4em;
+}
+
+.lock-banner {
+  position: absolute;
+  left: 50%;
+  bottom: 11cqmin;
+  transform: translateX(-50%);
+  background: var(--c-warn);
+  color: #111;
+  font-weight: 600;
+  border-radius: 1.6cqmin;
+  padding: 1.2cqmin 3cqmin;
+  white-space: nowrap;
+}
+
+/* ---- frame button (handheld mode only) ---------------------------------------------- */
+
+#frame-button {
+  position: fixed;
+  right: 1.5vmin;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 15vmin;
+  height: 15vmin;
+  border-radius: 50%;
+  border: 0.6vmin solid rgba(255, 255, 255, 0.85);
+  background: rgba(0, 0, 0, 0.45);
+  color: #fff;
+  font: 600 2.2vmin var(--font);
+  z-index: 10;
+}
+#frame-button[hidden] {
+  display: none;
+}
+#frame-button.holding {
+  background: var(--c-guide);
+  transition: background 0.55s linear;
+}
+
+/* ---- start screen and "turn sideways" message -------------------------------------- */
+
+.screen {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4vmin;
+  background: radial-gradient(circle at 30% 20%, #2b3a44, #111 70%);
+  z-index: 20;
+}
+.screen[hidden] {
+  display: none;
+}
+.start-card {
+  max-width: 44rem;
+  font-size: clamp(14px, 2.4vmin + 6px, 22px);
+}
+.start-card h1 {
+  margin: 0 0 0.3em;
+  font-size: 2em;
+}
+.start-card p {
+  color: var(--text-muted);
+  margin: 0.5em 0;
+}
+.start-card .choices {
+  display: flex;
+  gap: 1em;
+  flex-wrap: wrap;
+  margin: 1.2em 0;
+}
+.start-card button {
+  font: inherit;
+  font-weight: 600;
+  padding: 0.8em 1.3em;
+  border-radius: 0.6em;
+  border: 1px solid var(--panel-border);
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+  cursor: pointer;
+}
+.start-card button.primary {
+  background: #fff;
+  color: #111;
+}
+.start-card .error {
+  color: var(--c-warn);
+}
+
+/* Route setup screen (facilitator) */
+.screen#setup-screen {
+  align-items: flex-start;
+  overflow-y: auto;
+  touch-action: pan-y;
+}
+.setup-card .gps {
+  color: #fff;
+}
+.setup-list {
+  list-style: none;
+  padding: 0;
+  margin: 1em 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6em;
+}
+.setup-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1em;
+  background: rgba(255, 255, 255, 0.08);
+  border-radius: 0.6em;
+  padding: 0.6em 0.9em;
+}
+.setup-list span {
+  display: flex;
+  flex-direction: column;
+}
+.setup-list small {
+  color: var(--text-muted);
+}
+.setup-card button:disabled {
+  opacity: 0.4;
+}
+.setup-card .message {
+  color: var(--c-guide);
+}
+.setup-card textarea {
+  width: 100%;
+  font: 12px monospace;
+  background: rgba(0, 0, 0, 0.4);
+  color: #ddd;
+  border: 1px solid var(--panel-border);
+  border-radius: 0.4em;
+  -webkit-user-select: text;
+  user-select: text;
+}
+#open-setup {
+  margin-top: 0.8em;
+}
+
+#notice {
+  position: fixed;
+  top: 3vmin;
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: 80vw;
+  z-index: 15;
+  font-size: clamp(12px, 2.4vmin, 18px);
+  padding: 1vmin 3vmin;
+  text-align: center;
+}
+#notice[hidden] {
+  display: none;
+}
+
+#rotate-note {
+  display: none;
+}
+/* Only while the app is running: the start and setup screens work upright. */
+@media (orientation: portrait) and (pointer: coarse) {
+  body.running #rotate-note:not([hidden]) {
+    display: flex;
+    z-index: 30;
+  }
+}

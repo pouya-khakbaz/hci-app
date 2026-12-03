@@ -1,0 +1,64 @@
+{
+  "_about": "Demo route: bus stop to the Parade, University of Bath. Section names and positions are placeholders until the exact route is agreed (CLAUDE.md Section 14). demoBearing = degrees to turn from the direction you face when the mission starts (positive = right). demoDistance = metres shown in guidance. map = position on the schematic map (0-100). suggested = the category the system suggests for each focus (null = no suggestion). position = GPS { lat, lng } of the section; null until saved on the route with the setup screen (open the app with ?facilitator=1). Without a position, guidance falls back to demo mode (demoBearing, demoDistance).",
+  "sections": [
+    {
+      "id": "bus-stop-crossing",
+      "name": "Bus stop crossing",
+      "instruction": "Go straight ahead",
+      "detail": "Cross the square towards the stairs",
+      "demoBearing": 0,
+      "demoDistance": 40,
+      "map": [82, 82],
+      "checked": false,
+      "position": null,
+      "suggested": { "step-free": "crossing-problem", "tactile": "tactile-paving", "lighting": null }
+    },
+    {
+      "id": "stone-wall-path",
+      "name": "Path by the stone wall",
+      "instruction": "Turn left",
+      "detail": "At the end of the path, turn left",
+      "demoBearing": -60,
+      "demoDistance": 60,
+      "map": [82, 50],
+      "checked": false,
+      "position": null,
+      "suggested": { "step-free": "damaged-surface", "tactile": "tactile-paving", "lighting": "dark-spot" }
+    },
+    {
+      "id": "lift-entrance",
+      "name": "Lift entrance to the Parade",
+      "instruction": "Turn right",
+      "detail": "Follow the road to the lift sign",
+      "demoBearing": 45,
+      "demoDistance": 80,
+      "map": [40, 40],
+      "checked": false,
+      "position": null,
+      "note": "Hero example: temporary orange barrier in front of the lift",
+      "suggested": { "step-free": "obstruction", "tactile": "obstruction", "lighting": "broken-light" }
+    },
+    {
+      "id": "library-path",
+      "name": "Library path",
+      "map": [25, 20],
+      "checked": true
+    },
+    {
+      "id": "arrivals-square",
+      "name": "Arrivals Square",
+      "map": [70, 92],
+      "checked": true
+    }
+  ],
+  "missions": [
+    {
+      "id": "bus-stop-to-parade",
+      "name": "Bus stop to the Parade",
+      "focusIds": ["step-free", "tactile", "lighting"],
+      "sectionIds": ["bus-stop-crossing", "stone-wall-path", "lift-entrance"],
+      "estMinutes": 10,
+      "constraint": "Step-free route, no stairs (simulated)"
+    }
+  ]
+}
