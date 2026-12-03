@@ -23,8 +23,9 @@ export function createHud(eyes) {
   return {
     // anchor = { yaw, pitch } where world-locked panels should appear
     // nav = guidance info from main.js (GPS or demo), or null
-    render(flow, store, anchor, nav = null) {
-      const html = renderState(flow, store, anchor, nav);
+    // gps = { accuracy } or { error }, for the status line on the map
+    render(flow, store, anchor, nav = null, gps = null) {
+      const html = renderState(flow, store, anchor, nav, gps);
       for (const eye of eyes) {
         eye.hud.innerHTML = html;
         eye.el.dataset.state = flow.state; // lets CSS show the crosshair etc.
@@ -111,7 +112,17 @@ function routeMap(store, mission) {
 
 // ---- one function per state ---------------------------------------------------
 
-function renderState(flow, store, anchor, nav) {
+// One line saying whether the GPS works, so problems are visible before a mission.
+function gpsLine(gps) {
+  if (!gps) return '';
+  if (gps.accuracy != null) {
+    const approx = gps.accuracy > 100 ? ' – approximate: turn on Precise Location for Safari' : '';
+    return `<p class="gps-line ok">GPS on, accurate to ${formatMetres(gps.accuracy)}${approx}</p>`;
+  }
+  return `<p class="gps-line">${gps.error ? `GPS off: ${esc(gps.error)}` : 'GPS: finding your position…'}</p>`;
+}
+
+function renderState(flow, store, anchor, nav, gps) {
   const { state, ctx } = flow;
   const focus = flow.focus();
   const section = flow.currentSection();
@@ -125,7 +136,7 @@ function renderState(flow, store, anchor, nav) {
         anchor,
         `<header><h2>Nearby sections</h2>${stopWalking}</header>
          ${routeMap(store, null)}
-         <footer>${button('NEXT', 'Start a mission', 'primary')}</footer>`,
+         <footer class="spread">${gpsLine(gps)}${button('NEXT', 'Start a mission', 'primary')}</footer>`,
         'wide',
       );
       break;
@@ -190,13 +201,16 @@ function renderState(flow, store, anchor, nav) {
       let status;
       if (nav?.mode === 'gps') {
         distance = `${esc(section.name)} in ${formatMetres(nav.distance)}`;
-        status = `GPS, accurate to ${formatMetres(nav.accuracy)}${nav.compass ? '' : ' · no compass'}`;
+        status =
+          `GPS, accurate to ${formatMetres(nav.accuracy)}` +
+          (nav.compass ? '' : ' · no compass yet') +
+          (nav.source === 'practice' ? ' · practice route laid out around you' : '');
       } else if (nav?.mode === 'waiting') {
         distance = `Finding your position…`;
-        status = nav.error ?? 'Waiting for GPS';
+        status = 'Waiting for GPS. Press the button if you are already there.';
       } else {
         distance = `${esc(section.name)} in ${section.demoDistance} metres`;
-        status = 'Demo mode: no GPS position saved for this section';
+        status = `Demo mode: ${nav?.error ?? 'no GPS'}`;
       }
       body = `
         <section class="panel corner top-left guide-card">

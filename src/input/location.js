@@ -27,7 +27,10 @@ export function createLocationInput({ bus }) {
   }
 
   function onError(err) {
-    error = err.code === 1 ? 'Location not allowed' : 'No GPS signal';
+    error =
+      err.code === 1
+        ? 'Location not allowed (iPhone: Settings > Privacy & Security > Location Services > Safari Websites > While Using)'
+        : 'No GPS signal yet';
     for (const fn of listeners) fn();
   }
 

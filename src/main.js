@@ -21,6 +21,7 @@ import { createButtonInput } from './input/button.js';
 import { createLocationInput } from './input/location.js';
 import { initSetup } from './setup.js';
 import { angleDiff } from './world/orientation.js';
+import { practiceRoute } from './core/geo.js';
 
 const store = createStore({ focuses, sectionsData, storage: safeLocalStorage() });
 const flow = createFlow(store);
@@ -91,20 +92,56 @@ function begin(mode) {
   let menuAnchor = { yaw: 0, pitch: 0 };
   let demoArrow = null;
 
+  // Practice route (D10): if the sections have no saved GPS positions, lay
+  // them out around where the volunteer starts, so real GPS guidance works
+  // anywhere. Positions saved with the route setup screen always win.
+  let practice = null; // { missionId, positions: { sectionId: { lat, lng } } }
+  let practiceWaitSince = null;
+
+  function ensurePracticeRoute() {
+    const mission = flow.mission();
+    if (flow.state === 'MISSION_MAP') practice = null; // new mission, new layout
+    if (!mission || practice?.missionId === mission.id) return;
+    const unsaved = mission.sectionIds.map((id) => store.getSection(id)).filter((s) => !s.position);
+    const fix = location.fix();
+    if (!unsaved.length || !fix) return;
+    // Wait up to 3 seconds for the compass, so "ahead" really means ahead.
+    const heading = world.getCompassHeading();
+    practiceWaitSince ??= Date.now();
+    if (heading == null && world.capabilities.headTracking && Date.now() - practiceWaitSince < 3000) return;
+    practice = { missionId: mission.id, positions: practiceRoute(fix, heading ?? 0, unsaved) };
+    practiceWaitSince = null;
+  }
+
+  // Where the current section is: { position, source: 'saved' | 'practice' } or null.
+  function sectionTarget() {
+    const section = flow.currentSection();
+    if (!section) return null;
+    if (section.position) return { position: section.position, source: 'saved' };
+    const p = practice?.positions[section.id];
+    return p ? { position: p, source: 'practice' } : null;
+  }
+
   // How guidance works right now:
   //   'gps'     - real distance and direction from the GPS (and compass)
-  //   'waiting' - the section has a position, but no GPS fix yet
-  //   'demo'    - the section has no saved position: demo mode
+  //   'waiting' - no GPS fix yet
+  //   'demo'    - the GPS is off or not allowed: demo mode, press "I'm here"
   function navigation() {
-    const section = flow.currentSection();
-    if (flow.state !== 'GUIDANCE' || !section) return null;
-    if (!section.position) return { mode: 'demo' };
-    const route = location.route();
-    if (!route) return { mode: 'waiting', error: location.error() };
+    if (flow.state !== 'GUIDANCE' || !flow.currentSection()) return null;
+    const target = sectionTarget();
+    const route = target ? location.route() : null;
+    if (!route) return location.error() ? { mode: 'demo', error: location.error() } : { mode: 'waiting' };
     // How far to turn: + = right, - = left (null without a compass).
     const heading = world.getCompassHeading();
     const turn = heading == null ? null : angleDiff(route.bearing, heading);
-    return { mode: 'gps', ...route, turn, compass: world.capabilities.compass };
+    return { mode: 'gps', source: target.source, ...route, turn, compass: world.capabilities.compass };
+  }
+
+  // GPS status for the map screen, so a permission problem is visible.
+  function gpsStatus() {
+    const fix = location.fix();
+    if (fix) return { accuracy: fix.accuracy };
+    return { error: location.error() };
   }
 
   function sync() {
@@ -119,9 +156,10 @@ function begin(mode) {
     }
 
     // Tell the GPS which section we are heading for.
-    location.setTarget(state === 'GUIDANCE' ? flow.currentSection()?.position ?? null : null);
+    ensurePracticeRoute();
+    location.setTarget(state === 'GUIDANCE' ? sectionTarget()?.position ?? null : null);
 
-    hud.render(flow, store, menuAnchor, navigation());
+    hud.render(flow, store, menuAnchor, navigation(), gpsStatus());
 
     // UR3 the feature being recorded (yellow outline).
     const featurePose = ctx.candidate ?? ctx.draft?.pose;
@@ -137,8 +175,14 @@ function begin(mode) {
   }
 
   flow.subscribe(sync);
+  let gpsErrorShown = false;
   location.onUpdate(() => {
-    if (flow.state === 'GUIDANCE') sync(); // new distance on the guidance card
+    // New distance on the guidance card, new GPS status on the map.
+    if (flow.state === 'GUIDANCE' || flow.state === 'MISSION_MAP') sync();
+    if (location.error() && !gpsErrorShown) {
+      gpsErrorShown = true;
+      notice(`${location.error()}. Guidance will use demo mode.`);
+    }
   });
   sync();
 

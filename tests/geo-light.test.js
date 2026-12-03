@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { distanceMetres, bearingDegrees, arrivalRadius, formatMetres } from '../src/core/geo.js';
+import { distanceMetres, bearingDegrees, arrivalRadius, formatMetres, destinationPoint, practiceRoute } from '../src/core/geo.js';
 import { meanLuma, describeLight } from '../src/core/light.js';
 
 describe('GPS maths', () => {
@@ -16,6 +16,24 @@ describe('GPS maths', () => {
     expect(bearingDegrees(a, { lat: 51.38, lng: -2.329 })).toBeCloseTo(90, 0); // east
     expect(bearingDegrees(a, { lat: 51.379, lng: -2.33 })).toBeCloseTo(180, 1); // south
     expect(bearingDegrees(a, { lat: 51.38, lng: -2.331 })).toBeCloseTo(270, 0); // west
+  });
+
+  it('walks to a destination point', () => {
+    const p = destinationPoint(a, 90, 100); // 100 metres east
+    expect(distanceMetres(a, p)).toBeCloseTo(100, 1);
+    expect(bearingDegrees(a, p)).toBeCloseTo(90, 0);
+  });
+
+  it('lays out a practice route around the start', () => {
+    const sections = [
+      { id: 's1', demoBearing: 0, demoDistance: 40 },
+      { id: 's2', demoBearing: -60, demoDistance: 60 },
+    ];
+    const route = practiceRoute(a, 180, sections); // facing south at the start
+    expect(distanceMetres(a, route.s1)).toBeCloseTo(40, 1);
+    expect(bearingDegrees(a, route.s1)).toBeCloseTo(180, 0);
+    expect(distanceMetres(route.s1, route.s2)).toBeCloseTo(60, 1);
+    expect(bearingDegrees(route.s1, route.s2)).toBeCloseTo(120, 0); // 60 degrees to the left of south
   });
 
   it('arrival circle grows with poor GPS, within limits', () => {

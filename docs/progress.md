@@ -4,6 +4,16 @@ One entry per working session: what was built, what works, what is next, questio
 
 ---
 
+## 3 Dec 2026 – Session 1 (continued): GPS fix after first iPhone test
+
+**Problem:** on the iPhone, guidance showed "no GPS". Cause: no section positions were saved yet, so the app fell back to demo mode without saying the GPS itself was fine.
+
+**Fixed (D10):** with no saved positions, the three sections are laid out as a practice route around where you start, and real GPS guides you (live distance, arrow, automatic arrival). The map screen shows the GPS status. If location is refused, a notice explains where to turn it on in the iPhone settings. Positions saved with route setup still take priority. 35 unit tests pass.
+
+**Next:** test the practice route outdoors on the iPhone; then save the real campus positions with `?facilitator=1`.
+
+---
+
 ## 3 Dec 2026 – Session 1 (continued): GPS navigation and light bar
 
 **Built**

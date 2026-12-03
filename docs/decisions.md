@@ -60,6 +60,13 @@ These entries become report text for Sections 4.5 (hi-fi v1) and 4.6 (hi-fi v2).
 - **Evidence:** project team request.
 - **Limitations (for the report):** a phone camera adjusts its exposure automatically, so the reading is a **relative** brightness, not a light meter in lux. The Dark/Dim thresholds (18% / 38%) are a first guess to be tuned after sunset. Only the number is kept; the camera picture is never stored (TR5).
 
+### D10 · 3 Dec 2026 · Practice route when no section positions are saved
+- **Decision:** if the mission's sections have no saved GPS positions, the app lays them out around the volunteer when the mission starts, using real GPS and compass. The legs follow `demoBearing` and `demoDistance` in `sections.json`: 40 m ahead, then 60 m to the left, then 80 m to the right. Guidance, distance and automatic arrival then use real GPS. The guidance card says "practice route laid out around you". Positions saved on campus with route setup always take priority. Demo mode (press "I'm here") is now only used when the GPS is off or not allowed. The map screen shows the GPS status ("GPS on, accurate to 7 metres" or why it is off).
+- **Why:** on the first iPhone test the user saw "no GPS". The sections had no saved positions, so the app silently used demo mode. GPS should work out of the box, and a permission problem should be visible.
+- **Requirements:** UR1, TR2.
+- **Evidence:** project team test on iPhone, 3 Dec.
+- **Use in evaluation:** the practice route lets evaluation sessions run on any open space (sports field, car park), not only on the real campus route.
+
 ### D7 · 3 Dec 2026 · Mock-up background photos are reference only
 - **Decision:** the route photos used in the mock-ups (and in `hifi pictures`) are not put in the app.
 - **Why:** they appear to be Google Street View imagery (licence forbids it, brief Section 11) and show unblurred faces.

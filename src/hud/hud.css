@@ -324,6 +324,19 @@ body {
   font-weight: 600;
 }
 
+.panel footer.spread {
+  justify-content: space-between;
+  align-items: center;
+}
+.gps-line {
+  font-size: 0.8em;
+  color: var(--c-warn);
+  margin: 0;
+}
+.gps-line.ok {
+  color: var(--c-guide);
+}
+
 .nav-status {
   font-size: 0.75em;
   color: var(--text-muted);
