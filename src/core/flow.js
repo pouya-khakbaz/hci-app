@@ -66,7 +66,19 @@ export function createFlow(store) {
       ctx.skipped.push(section.id);
     }
     ctx.sectionIndex += 1;
-    go(ctx.sectionIndex >= mission().sectionIds.length ? 'SUMMARY' : 'GUIDANCE');
+    if (ctx.sectionIndex >= mission().sectionIds.length) {
+      // 5.1 Mission finished: keep a record for the research team (D14).
+      store.recordMissionRun?.({
+        missionId: ctx.missionId,
+        focusId: ctx.focusId,
+        surveyed: [...ctx.surveyed],
+        skipped: [...ctx.skipped],
+        observationIds: [...ctx.observationIds],
+      });
+      go('SUMMARY');
+    } else {
+      go('GUIDANCE');
+    }
   }
 
   function discardDraft() {

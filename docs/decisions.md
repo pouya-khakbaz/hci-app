@@ -79,4 +79,75 @@ These entries become report text for Sections 4.5 (hi-fi v1) and 4.6 (hi-fi v2).
 - **Requirements:** UR5 (flexible input).
 - **Evidence:** project team request, 5 Dec.
 - **Update, 5 Dec:** the team's remote has A/B/C/D buttons. A test page (`/remote-test.html`, lists every key, mouse, gamepad and media event the page receives) showed that Safari receives its **C** button as the key "AudioVolumeUp" and **D** as "AudioVolumeDown". So **C = frame button** and **D = Back**. A notice says "Remote connected: C = frame button, D = Back". A and B send nothing the page can use.
+- **Update 2, 5 Dec:** in the app, C and D only changed the phone's volume. On the test page they had worked, but there "Start" was also playing a silent sound. The likely cause: the iPhone only passes volume keys to a web page that is playing sound. The app was changed to play a silent sound on a loop, but on the iPhone C and D still only changed the volume, and a later test run showed nothing at all from the remote. The silent sound was removed again. **Outcome:** the remote is not reliable on the iPhone, so look-and-wait was built instead (D12). Keyboard-style clickers (Page Down/Up) are still supported.
 - **Limitations:** C and D may also change the phone's volume, because the page cannot stop that. C's press and release arrive together, so C cannot do a "hold"; D gives Back instead. The test page can check any other remote before an evaluation session.
+
+### D12 · 5 Dec 2026 · Look-and-wait selection in the Cardboard viewer
+- **Decision:** in Cardboard mode, looking at a menu option and keeping the gaze dot on it for **1.5 seconds** chooses it. A teal ring fills around the gaze dot to show the wait. When choosing a feature (`TARGETING`), holding the barrier in the yellow circle and keeping the head still (within 3 degrees) for **2 seconds** selects it, and a yellow ring fills around the circle. The Cardboard button still works as before. A hint chip says "Look at an option and wait" or "Hold still 2 seconds to select". Handheld mode does not use it, because you can tap.
+- **Safeguard against choosing by accident:** after a choice, or when a new screen opens, nothing fills until the gaze has moved (off the option, onto another one, or more than 3 degrees). A menu that opens with an option under the gaze dot does not choose it.
+- **Why:** the team's Bluetooth remote did not work reliably on the iPhone (D11). Look-and-wait needs no extra hardware and is a common way to choose in Cardboard and headset apps. It also matches "select by looking" (UR3).
+- **Requirements:** UR5 (flexible input), UR3 (select the feature in place).
+- **Evidence:** project team request, 5 Dec.
+- **Limitations:** only menus that stay in place in the world can be looked at. The head-locked panels at the edges (arrival prompt, survey buttons, guidance) move with your head, so they still need the Cardboard button. Holding still to select could trigger while a volunteer pauses to look; the 2-second wait and the "Select this?" confirmation reduce the cost of that. Dwell times are first guesses to tune in the evaluation.
+
+### D13 · 5 Dec 2026 · Every screen works with the head pointer; smaller HUD in Cardboard
+- **Decision:** the gaze dot is shown on every screen. Guidance, the arrival prompt ("Survey point: Bus stop crossing") and the survey screen keep their text in a corner, and in Cardboard their buttons move to a **look-down options menu**: a small panel 40 degrees below level that turns with you, so looking down puts the gaze dot on its buttons (choose with look-and-wait or the Cardboard button). In handheld mode the corner buttons stay, because you can tap them. Back buttons were added to the focus, mission and category menus. In Cardboard the panels, text, icons, marker and arrow are drawn about 25% smaller, and the camera asks for its full 4:3 picture instead of 16:9.
+- **Why:** project team test in the viewer: on the bus stop (arrival) screen there was no pointer and no way to choose by looking, because corner panels move with the head; and everything looked too big and zoomed in through the Cardboard lenses (a 16:9 picture loses its top and bottom, so the view is cropped more).
+- **Requirements:** UR2 (centre ahead kept clear: the options menu is out of sight until you look down), UR5, UR3.
+- **Evidence:** project team test, 5 Dec.
+- **Limitations:** while choosing a feature (`TARGETING`) there is no options menu, because looking down at a kerb would land on it; Back there is a hold of the Cardboard button. Looking down at the ground while surveying could rest the gaze on the options menu; the 1.5-second wait and "look away first" rule (D12) make an accidental choice unlikely. The menu's angle (`TRAY_PITCH` in `hud.js`) is a first guess.
+
+### D14 · 5 Dec 2026 · Survey data is sent to the research team's computer
+- **Decision:** whenever something is recorded, the phone sends all its survey data (observations, sections checked, finished missions) to the development server it was opened from, i.e. the research team's own computer. It is saved as `data/received/phone-<random id>.json`; the planner page lists it and shows observations as red dots on the map, with a "Download all (JSON)" link. If sending fails, the phone keeps the data and tries again every 30 seconds (TR7). The submitted and summary screens say "Sent to the research team" or "Saved on this phone, will send when connected". `data/received/` is kept out of git.
+- **Why:** the project team asked for the recorded data to come back to them rather than stay on the phone.
+- **What is sent:** category, suggested category, severity, "not sure", the direction looked, the GPS position where the observation was made, light reading, times, review status, and a random phone id. **Never** names, photos, camera pictures or sound.
+- **Changes the brief:** CLAUDE.md Section 11 says nothing leaves the device. Data now leaves the phone, but only to the research team's computer on the same Wi-Fi, never to a third party. The start screen says so. To confirm with the design conversation (ethics wording in the report).
+- **Requirements:** TR7 (syncs later), TR3, TR5 (no personal data).
+- **Evidence:** project team request, 5 Dec.
+
+### D15 · 5 Dec 2026 · Route planner on the research team's computer
+- **Decision:** a planner page (`/planner.html`, opened on the computer) shows an OpenStreetMap map of campus. Click the map to add survey points, drag to move them, rename, reorder, add a note, then "Save route for the phones". The route is saved as `data/route.json`; when the app opens, the phone loads it and it becomes the mission (sections, order, GPS positions, estimated time). Points with the id of a built-in section keep its details, such as the lift entrance's suggested categories (hero example and error path). A planned position wins over one saved on a phone with route setup. "Remove planned route" returns phones to the built-in example route.
+- **Why:** the project team wanted to choose the route on the computer instead of walking it with the phone's route setup screen.
+- **Requirements:** TR1 (mission planner builds the route), UR1, TR2.
+- **Evidence:** project team request, 5 Dec.
+- **Limitations:** map tiles come from OpenStreetMap (loaded only on the computer, with attribution); the phone itself still loads nothing from the internet. New points have no suggested category. The phone follows straight lines between points, so add points at corners.
+
+### D16 · 5 Dec 2026 · Live view of the phone's screen (no camera)
+- **Decision:** while the app runs, the phone sends a copy of its screen to the research team's computer several times a second (only when it changes, plus a "still here" every 3 seconds). A live-view page on the computer (`/live.html`, linked from the planner) draws it at the phone's size: panels, gaze dot, look-and-wait ring, markers and arrow, in Cardboard or handheld sizes. The **camera picture is never sent**: a plain sky-and-ground background stands in for it. Nothing is saved: the server only passes each copy on. With several phones it follows the most recently active one, or you pick one. The start screen tells the volunteer the team can watch the panels but never the camera.
+- **Why:** the project team wanted to see what the phone is doing, e.g. a facilitator following a participant during evaluation.
+- **Options considered:** also sending a small camera picture (rejected: images of bystanders would leave the phone, against Section 11); iPhone screen recording / an AirPlay receiver (still useful for the 2-minute video, as they include the camera).
+- **Requirements:** supports evaluation (CLAUDE.md Section 10); TR5 (no images leave the phone).
+- **Evidence:** project team request, 5 Dec.
+
+### D17 · 5 Dec 2026 · Camera picture in the live view (opt-in)
+- **Decision:** the live view (D16) can also show the phone's camera picture behind the panels. It is **off unless "Show the camera picture in the research team's live view" is ticked** on the phone's start screen (the tick is remembered on that phone). When on, the phone sends a small, low-quality copy (320 pixels wide, JPEG) about 3 times a second and shows a red "Camera shared" badge at the top of the view. Pictures are never saved: the server keeps only the latest one in memory to pass on, and forgets a phone after a minute of silence. The live view's status bar says whether the camera is shared, and why there is no picture if the phone has none.
+- **Why:** the project team wanted to see what the volunteer sees, not only the panels (they first chose screen only, then changed their mind).
+- **Changes the brief:** CLAUDE.md Section 11 says no live camera frames leave the phone. With the box ticked, low-resolution pictures of the street, possibly including bystanders, go to the research team's computer (not stored). For the evaluation, participants and the ethics form should say so, or the box should stay unticked. To confirm with the design conversation.
+- **Requirements:** supports evaluation (CLAUDE.md Section 10); TR5 is relaxed while sharing is ticked.
+- **Evidence:** project team request, 5 Dec.
+
+### D18 · 5 Dec 2026 · Use the iPhone's ultra-wide (0.5×) camera
+- **Decision:** after camera permission is given, the app looks for the "Back Ultra Wide Camera" and switches to it; phones without one keep the normal back camera. Overlays are placed using a field of view of about 100 degrees for the ultra-wide camera (65 for the normal one; both in `camera.js`, to tune on the device). A short notice says which camera is in use.
+- **Why:** the project team asked for the 0.5× camera: it shows much more of the street, so the view in the Cardboard viewer feels less zoomed in and closer to natural sight (D13).
+- **Requirements:** UR2 (seeing the path and surroundings), TR2 (overlays line up with the real feature).
+- **Evidence:** project team request, 5 Dec.
+- **Limitations:** the ultra-wide picture is slightly less sharp and bends a little at the edges, so markers near the edges may sit a little off; the 100-degree value is a first guess to check by turning the head with a marker in view.
+
+### D19 · 5 Dec 2026 · Guidance arrow: solid, bigger, higher
+- **Decision:** the guidance arrow is now a solid teal arrow with a dark outline and shadow, fully opaque, instead of a thin line. It is about twice as big (22% of the screen's short side handheld, 18% in Cardboard) and sits higher (bottom edge at 22% / 26% of the view height), but still below the gaze dot so the path straight ahead stays clear.
+- **Why:** the project team found the thin arrow too small, too faint and too low to notice through the Cardboard viewer. A filled shape with an outline stays visible against both bright sky and dark pavement. In Cardboard it is kept a little nearer the middle because the edges of the view are blurry through the lenses.
+- **Requirements:** UR1 (guided to sections), UR2 (guidance does not block the path ahead; it can still be hidden).
+- **Evidence:** project team request, 5 Dec (after trying it on the iPhone).
+
+### D20 · 5 Dec 2026 · Options menu: see-through, lower, only when looking down
+- **Decision:** the Cardboard look-down options menu (D13) is now placed 52 degrees below level (was 40) and only fades in once you look down more than 20 degrees. It is see-through: a faint dark panel with no blur, buttons that let the street show through, and a dark shadow on the text so it stays readable. The option under the gaze dot still turns solid while the look-and-wait ring fills.
+- **Why:** after D19 made the guidance arrow bigger and higher, the project team found the options menu got in the way of the arrow. With the wider 0.5× camera (D18) the menu's top edge could peek into the bottom of the view even when looking ahead.
+- **Requirements:** UR2 (prompts never block the view of the path; overlays can be hidden), UR1 (guidance stays visible), TR6 (fewer visible overlays while walking).
+- **Evidence:** project team request, 5 Dec.
+- **To tune on the iPhone:** `TRAY_PITCH` in `src/hud/hud.js` (how far down the menu is) and `LOOK_DOWN_DEG` in `src/world/camera.js` (when it appears).
+
+### D21 · 5 Dec 2026 · Guidance arrow: translucent
+- **Decision:** the guidance arrow (D19) keeps its size, position and solid shape with a dark outline, but is now about half see-through (opacity 0.55).
+- **Why:** the project team wanted the street to show through the arrow, so it guides without hiding the path (they first asked for a fully opaque arrow, then for more translucency after seeing it).
+- **Requirements:** UR2 (guidance never blocks the view of the path), UR1.
+- **Evidence:** project team request, 5 Dec.

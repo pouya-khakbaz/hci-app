@@ -2,3 +2,16 @@ node_modules/
 dist/
 *.log
 .claude/settings.local.json
+
+# Survey data sent by phones (D14): anonymous, but kept out of git by default
+data/received/
+
+# Participant data (docs/participant-data-guide.md): anonymised, but only the
+# blank workbook, tools and paper templates are kept in git; filled-in data
+# and exports stay out.
+participant-data/*
+!participant-data/_templates/
+!participant-data/build_workbook.py
+!participant-data/export_participant_data.py
+!participant-data/Export to zip.bat
+!participant-data/StreetSmart participant data (blank).xlsx

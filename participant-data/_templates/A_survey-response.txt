@@ -1,0 +1,21 @@
+REQUIREMENTS SURVEY RESPONSE
+============================
+Code:            S__
+Date answered:   __/__/2026
+Survey version:  ________
+UoB student confirmed (survey screening question):  [ ] yes
+Consent given (survey first page):                   [ ] yes
+
+Copy each question and the answer exactly as given.
+Only change: identifying details -> [REDACTED: what kind of detail].
+
+Q1. {question text}
+A:
+
+Q2. {question text}
+A:
+
+Q3. {question text}
+A:
+
+(add more as needed)

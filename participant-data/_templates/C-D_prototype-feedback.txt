@@ -1,0 +1,50 @@
+PROTOTYPE FEEDBACK SESSION
+==========================
+Code:              P_ (lo-fi round 1)  /  H_ (hi-fi rounds)
+Round:             [ ] 1 lo-fi   [ ] 2 hi-fi v1   [ ] 3 hi-fi v2
+Date:              __/__/2026
+Prototype:         {e.g. "paper storyboard v1" or "app, hi-fi v1, 5 Dec"}
+How it was shown:  [ ] paper  [ ] video  [ ] app handheld  [ ] app in Cardboard
+Facilitator(s):    {group member codes}
+Length:            __ minutes
+Recording type:    notes, not a transcript (exact quotes in "quotation marks")
+UoB student confirmed:  [ ] yes
+Consent given (verbal): [ ] yes
+
+Write the participant's words and what they did, not our interpretation.
+
+--- What they were asked to do -----------------------------------------------
+{task or scenario, e.g. "Start a Step-free access mission and record the
+barrier at the lift entrance"}
+
+--- What happened (observations, in order) ----------------------------------
+-
+-
+
+--- Where they got stuck, or needed help ------------------------------------
+-
+
+--- Questions asked and answers ---------------------------------------------
+Q: What did you expect to happen when ...?
+A:
+
+Q: What was easy / what was hard?
+A:
+
+Q: Was anything confusing or missing?
+A:
+
+Q: {other}
+A:
+
+--- Their suggestions --------------------------------------------------------
+-
+
+--- After the session --------------------------------------------------------
+Three key points (quote where possible):
+1.
+2.
+3.
+
+Design changes this led to (fill in later, from docs/decisions.md):
+D__ :

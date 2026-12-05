@@ -1,0 +1,56 @@
+HEURISTIC REVIEW (expert reviewer = our own group member)
+=========================================================
+Reviewer code:   X_
+Date:            __/__/2026
+Prototype:       [ ] lo-fi  [ ] hi-fi v1  {version / date}
+Set-up used:     {e.g. app in Cardboard, indoors}
+
+Review alone first; merge with the other reviewers afterwards.
+Severity: 0 = not a problem, 1 = cosmetic, 2 = minor, 3 = major, 4 = catastrophe
+If a heuristic doesn't apply to AR glasses or to this prototype, say why
+(the spec asks us to justify this).
+
+H1  Visibility of system status
+    Applies? [ ] yes [ ] no, because:
+    Problems found (screen / state, what, severity):
+    -
+
+H2  Match between system and the real world
+    Applies? [ ] yes [ ] no, because:
+    -
+
+H3  User control and freedom
+    Applies? [ ] yes [ ] no, because:
+    -
+
+H4  Consistency and standards
+    Applies? [ ] yes [ ] no, because:
+    -
+
+H5  Error prevention
+    Applies? [ ] yes [ ] no, because:
+    -
+
+H6  Recognition rather than recall
+    Applies? [ ] yes [ ] no, because:
+    -
+
+H7  Flexibility and efficiency of use
+    Applies? [ ] yes [ ] no, because:
+    -
+
+H8  Aesthetic and minimalist design
+    Applies? [ ] yes [ ] no, because:
+    -
+
+H9  Help users recognise, diagnose and recover from errors
+    Applies? [ ] yes [ ] no, because:
+    -
+
+H10 Help and documentation
+    Applies? [ ] yes [ ] no, because:
+    -
+
+AR-specific problems not covered above (e.g. blocking the view of the
+path, readability outdoors, comfort, safety while walking):
+-

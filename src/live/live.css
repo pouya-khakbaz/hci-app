@@ -1,0 +1,68 @@
+/* Live view page (D16). Reuses hud.css for the copy of the phone's screen;
+   these rules only lay out the page around it. */
+
+body.live-page {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+}
+
+.live-bar {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  flex-wrap: wrap;
+  padding: 10px 16px;
+  background: #1d1d1f;
+  border-bottom: 1px solid #333;
+  font-size: 15px;
+}
+.live-bar a {
+  color: #8ecae6;
+  margin-left: auto;
+}
+.live-bar select {
+  font: inherit;
+}
+#live-status.stale {
+  color: #f5a524;
+}
+
+.live-stage {
+  position: relative;
+  flex: 1;
+  margin: 12px 16px 0;
+  overflow: hidden;
+}
+
+/* In the app #app fills the phone screen; here it is a box at the phone's
+   size, scaled down by live.js to fit the stage. */
+.live-page #app {
+  position: absolute;
+  inset: auto;
+  top: 0;
+  transform-origin: top left;
+  pointer-events: none; /* a copy to watch, not to use */
+  border-radius: 8px;
+  overflow: hidden;
+  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.6);
+}
+
+/* D17: the phone's camera picture, cropped to the view the same way as on the phone. */
+.live-camera {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.live-camera[hidden] {
+  display: none;
+}
+
+.live-note {
+  margin: 8px 16px 12px;
+  font-size: 13px;
+  color: #aaa;
+}

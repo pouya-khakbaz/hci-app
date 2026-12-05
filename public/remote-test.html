@@ -36,14 +36,17 @@
     #log li.pointer { color: #8ecae6; }
     #log li.pad { color: #90e0a0; }
     #log li.media { color: #f4a3c0; }
+    #log li.step { color: #fff; font-weight: bold; background: #2a2a2a; }
   </style>
 </head>
 <body>
   <h1>Remote test</h1>
-  <p>1. Tap <b>Start</b>. 2. Press each remote button (A, B, C, D, the joystick, any others) one at a time, slowly. 3. Take a screenshot and send it to Claude.</p>
-  <button id="start">Start</button>
+  <p>Do the steps in order. After each step press <b>C</b> once, then <b>D</b> once. At the end, take a screenshot of the list and send it to Claude.</p>
+  <button id="step1">1. Nothing on</button>
+  <button id="step2">2. Sound on</button>
+  <button id="step3">3. Camera on</button>
   <button id="clear">Clear</button>
-  <div id="status">Not started.</div>
+  <div id="status">Listening for keys, mouse, gamepad and media buttons.</div>
   <ol id="log"></ol>
 
   <script>
@@ -140,18 +143,47 @@
       }
     }
 
-    document.getElementById('start').addEventListener('click', async () => {
-      if (started) return;
+    // Three steps, to find out when a remote's keys reach the page:
+    //   1. nothing on      2. silent sound playing      3. sound + camera (like the app)
+    // The camera picture is not shown, stored or sent; it is only switched on.
+    audio.addEventListener('play', () => log('media', 'silent sound: PLAYING'));
+    audio.addEventListener('pause', () => log('media', 'silent sound: STOPPED'));
+    let camera = null;
+
+    function step(text) {
+      log('step', `---- ${text} ----`);
+      statusEl.textContent = `Now: ${text}. Press C, then D.`;
+    }
+
+    document.getElementById('step1').addEventListener('click', () => {
+      step('STEP 1: nothing on');
+      const pads = (navigator.getGamepads?.() ?? []).filter(Boolean);
+      if (pads.length) log('pad', `already connected: ${pads.map((p) => `"${p.id}"`).join(', ')}`);
+    });
+
+    document.getElementById('step2').addEventListener('click', async () => {
+      step('STEP 2: sound on');
+      if (!started) setupMediaSession();
       started = true;
-      setupMediaSession();
       try {
         await audio.play();
-        statusEl.textContent = 'Listening for keys, mouse, gamepad and media buttons.';
       } catch (err) {
-        statusEl.textContent = `Listening (silent audio could not start: ${err.message}).`;
+        log('media', `silent sound could not start: ${err.message}`);
       }
-      const pads = (navigator.getGamepads?.() ?? []).filter(Boolean);
-      log('pad', pads.length ? `already connected: ${pads.map((p) => `"${p.id}"`).join(', ')}` : 'no gamepad seen yet (press a button to wake it)');
+    });
+
+    document.getElementById('step3').addEventListener('click', async () => {
+      step('STEP 3: sound + camera on');
+      if (audio.paused) audio.play().catch(() => {});
+      if (camera) return;
+      try {
+        camera = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' } } });
+        log('media', 'camera: ON');
+      } catch (err) {
+        log('media', `camera could not start: ${err.message}`);
+      }
+      // Is the sound still playing once the camera is on?
+      setTimeout(() => log('media', `after camera, silent sound is ${audio.paused ? 'STOPPED' : 'PLAYING'}`), 1500);
     });
     document.getElementById('clear').addEventListener('click', () => (logEl.innerHTML = ''));
   </script>

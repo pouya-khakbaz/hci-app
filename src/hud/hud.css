@@ -85,8 +85,36 @@ body {
   font-size: 4cqmin;
   line-height: 1.25;
 }
+/* Cardboard: the lenses magnify a lot, so everything is drawn smaller (D13). */
 #app.stereo .hud {
-  font-size: 3.7cqmin; /* the Cardboard lenses magnify, so slightly smaller text still reads well */
+  font-size: 2.7cqmin;
+}
+#app.stereo .world-panel {
+  width: min(62cqw, 80cqmin);
+}
+#app.stereo .world-panel.wide {
+  width: min(76cqw, 108cqmin);
+}
+#app.stereo .world-panel.narrow {
+  width: min(52cqw, 62cqmin);
+}
+#app.stereo .world-panel.tray {
+  width: min(44cqw, 46cqmin);
+}
+#app.stereo .corner,
+#app.stereo .side {
+  max-width: 36cqw;
+}
+#app.stereo .marker {
+  width: 13cqmin;
+  height: 6.5cqmin;
+}
+#app.stereo .guide-arrow {
+  /* Cardboard: the edges of the view are blurry through the lenses, so keep it nearer the middle. */
+  width: 18cqmin;
+  height: 18cqmin;
+  margin-left: -9cqmin;
+  bottom: 26%;
 }
 .hud button,
 .hud .panel {
@@ -131,17 +159,25 @@ body {
   border-color: #fff;
 }
 
-/* Guidance arrow (teal), drawn low in the view so the path ahead stays clear. */
+/* Guidance arrow (teal, solid shape): below the centre so the path ahead stays
+   clear (UR2), but high enough to be well inside the view (D19). Translucent,
+   so the street shows through it; the dark outline keeps its shape clear (D21). */
 .guide-arrow {
   position: absolute;
   left: 50%;
-  bottom: 12%;
-  width: 14cqmin;
-  height: 14cqmin;
-  margin-left: -7cqmin;
+  bottom: 22%;
+  width: 22cqmin;
+  height: 22cqmin;
+  margin-left: -11cqmin;
   color: var(--c-guide);
-  filter: drop-shadow(0 0 1cqmin rgba(0, 0, 0, 0.6));
+  opacity: 0.55;
+  filter: drop-shadow(0 0 1cqmin rgba(0, 0, 0, 0.5));
   transition: transform 0.15s linear;
+}
+.guide-arrow svg {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 .guide-arrow[hidden] {
   display: none;
@@ -159,15 +195,10 @@ body {
   background: rgba(255, 255, 255, 0.9);
   box-shadow: 0 0 0 0.4cqmin rgba(0, 0, 0, 0.4);
   pointer-events: none;
-  display: none;
 }
-/* Small gaze dot on menu screens... */
-.eye:is([data-state='MISSION_MAP'], [data-state='CHOOSE_FOCUS'], [data-state='CHOOSE_MISSION'],
-    [data-state='CATEGORY'], [data-state='DETAILS'], [data-state='PREVIEW'], [data-state='SUBMITTED'],
-    [data-state='SUMMARY']) .reticle {
-  display: block;
-}
-/* ...and a larger selection circle when choosing a feature (UR3). */
+/* The small gaze dot is shown on every screen, so you can always see what
+   you are pointing at (D13). When choosing a feature it becomes a larger
+   selection circle (UR3). */
 .eye[data-state='TARGETING'] .reticle {
   display: block;
   width: 12cqmin;
@@ -175,6 +206,105 @@ body {
   margin: -6cqmin 0 0 -6cqmin;
   background: transparent;
   border: 0.6cqmin solid var(--c-feature);
+}
+
+/* Look-and-wait ring (D12): fills clockwise around the gaze dot.
+   main.js sets --progress from 0 to 1. */
+.dwell-ring {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 9cqmin;
+  height: 9cqmin;
+  margin: -4.5cqmin 0 0 -4.5cqmin;
+  pointer-events: none;
+}
+.dwell-ring[hidden] {
+  display: none;
+}
+.dwell-ring svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  transform: rotate(-90deg); /* start filling from the top */
+}
+.dwell-ring circle {
+  fill: none;
+  stroke: var(--c-guide);
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-dasharray: 100;
+  stroke-dashoffset: calc(100 - var(--progress, 0) * 100);
+  filter: drop-shadow(0 0 1px rgba(0, 0, 0, 0.8));
+}
+/* When choosing a feature the ring goes round the larger selection circle. */
+.eye[data-state='TARGETING'] .dwell-ring {
+  width: 15cqmin;
+  height: 15cqmin;
+  margin: -7.5cqmin 0 0 -7.5cqmin;
+}
+.eye[data-state='TARGETING'] .dwell-ring circle {
+  stroke: var(--c-feature);
+}
+
+/* Things for one way of wearing the phone only (D12, D13). */
+#app:not(.stereo) .hud .cardboard-only,
+#app.stereo .hud .handheld-only {
+  display: none;
+}
+
+/* Look-down options menu (D13): below you, turning with you. */
+.world-panel.tray {
+  width: min(56cqw, 60cqmin);
+  padding: 2cqmin 2.5cqmin;
+}
+.tray-title {
+  margin: 0 0 1.2cqmin;
+  text-align: center;
+  color: var(--text-muted);
+  font-size: 0.85em;
+}
+.tray .column .btn {
+  width: 100%;
+}
+/* D20: the menu is see-through so the path and the arrow show through it.
+   Text keeps a dark shadow to stay readable; the option you look at turns solid. */
+.world-panel.tray {
+  background: rgba(38, 38, 40, 0.32);
+  border-color: rgba(255, 255, 255, 0.35);
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  text-shadow: 0 0 0.6cqmin rgba(0, 0, 0, 0.9);
+}
+.tray .btn {
+  background: rgba(255, 255, 255, 0.08);
+}
+/* Hidden until you look down (the camera adapter sets data-looking-down). */
+.eye .world-panel.tray {
+  transition: opacity 0.25s;
+}
+.eye[data-looking-down='false'] .world-panel.tray {
+  opacity: 0;
+}
+.tray .btn.primary {
+  background: rgba(240, 240, 240, 0.45);
+  color: #fff;
+}
+.tray .btn.record {
+  background: rgba(201, 71, 76, 0.55);
+}
+.tray .btn.gazed {
+  background: rgba(255, 255, 255, 0.3);
+}
+.tray .btn.primary.gazed {
+  background: #fff;
+  color: #111;
+  text-shadow: none;
+}
+.tray .btn.record.gazed {
+  background: var(--c-record);
 }
 
 /* ---- panels ------------------------------------------------------------------ */
@@ -707,6 +837,39 @@ body {
 }
 .start-card .error {
   color: var(--c-warn);
+}
+.start-card .share-camera {
+  display: flex;
+  gap: 0.6em;
+  align-items: center;
+  margin: 0.6em 0;
+}
+.start-card .share-camera input {
+  width: 1.3em;
+  height: 1.3em;
+}
+
+/* D17: shown on the phone while the camera picture is shared with the live view. */
+.live-badge {
+  position: absolute;
+  top: 2cqmin;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 0.4cqmin 1.6cqmin;
+  border-radius: 99px;
+  background: rgba(0, 0, 0, 0.6);
+  color: #fff;
+  font-size: 2.4cqmin;
+  pointer-events: none;
+}
+.live-badge::before {
+  content: '';
+  display: inline-block;
+  width: 1.2cqmin;
+  height: 1.2cqmin;
+  margin-right: 0.8cqmin;
+  border-radius: 50%;
+  background: var(--c-record);
 }
 
 /* Route setup screen (facilitator) */

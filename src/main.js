@@ -19,24 +19,49 @@ import { createHud } from './hud/hud.js';
 import { createGaze } from './input/gaze.js';
 import { createButtonInput } from './input/button.js';
 import { createLocationInput } from './input/location.js';
+import { createDwell } from './input/dwell.js';
 import { initSetup } from './setup.js';
 import { angleDiff } from './world/orientation.js';
 import { practiceRoute } from './core/geo.js';
+import { applyRoute } from './core/route.js';
+import { createSync } from './sync.js';
+import { startLiveView } from './live.js';
 
-const store = createStore({ focuses, sectionsData, storage: safeLocalStorage() });
+// D15: the route planned on the research team's computer (planner.html), if
+// there is one. Without it (or offline) the built-in route in sections.json is used.
+const plannedRoute = await loadPlannedRoute();
+const appSections = applyRoute(sectionsData, plannedRoute);
+
+const storage = safeLocalStorage();
+const store = createStore({ focuses, sectionsData: appSections, storage });
 const flow = createFlow(store);
 const bus = createBus();
 
+// D14: send recorded data to the research team's computer. `refreshHud` is
+// set once a survey starts, so "Sent to the research team" appears straight away.
+let refreshHud = () => {};
+const dataSync = createSync({ store, storage, onStatus: () => refreshHud() });
+dataSync.start();
+
 // Development only: lets you inspect the app from the browser console
 // (e.g. streetsmart.flow.state). Not included in the built app.
-if (import.meta.env.DEV) window.streetsmart = { flow, store, bus };
+if (import.meta.env.DEV) window.streetsmart = { flow, store, bus, dataSync };
 
 const appEl = document.getElementById('app');
 const startScreen = document.getElementById('start-screen');
 const frameButtonEl = document.getElementById('frame-button');
 
 // Facilitator route setup (only with ?facilitator=1 in the address).
-initSetup({ store, sectionsData });
+initSetup({ store, sectionsData: appSections });
+
+// D17: remember the camera-sharing tick-box between visits (it starts unticked).
+document.getElementById('share-camera').checked = readSetting('streetsmart:share-camera') === '1';
+
+// Say on the start screen which route will be followed.
+if (plannedRoute) {
+  document.getElementById('route-note').textContent =
+    `Route: "${plannedRoute.name}", ${plannedRoute.points.length} points, planned by the research team.`;
+}
 
 // HTA 1.1 "Put on glasses": the start screen asks how the phone is worn.
 document.getElementById('start-handheld').addEventListener('click', () => begin('handheld'));
@@ -80,6 +105,36 @@ function begin(mode) {
       notice(`The key "${key}" does nothing in StreetSmart. If it came from your clicker, tell Claude its name.`);
     },
   });
+
+  // Look-and-wait (UR5, D12), in the Cardboard viewer only: in handheld mode
+  // you can tap, and a menu under the centre of the screen should not choose itself.
+  const dwell = mode === 'cardboard' ? createDwell({ dwellMs: 1500 }) : null;
+  if (dwell) {
+    world.onFrame(() => {
+      let command = gaze.current(); // a button under the gaze dot
+      let options = {};
+      if (!command && flow.state === 'TARGETING' && !flow.ctx.candidate) {
+        // Choosing a feature: hold the barrier in the circle and keep still.
+        command = 'SELECT';
+        options = { pose: world.getHeadPose(), ms: 2000 };
+      }
+      const { fire, progress } = dwell.update(command, performance.now(), options);
+      for (const eye of eyes) {
+        eye.ring.hidden = progress === 0;
+        eye.ring.style.setProperty('--progress', progress);
+      }
+      if (fire) bus.send(fire);
+    });
+  }
+
+  // D16: copy of the screen for the live-view page on the research computer.
+  // D17: plus a small camera picture, only if ticked on the start screen.
+  const shareCamera = document.getElementById('share-camera').checked;
+  saveSetting('streetsmart:share-camera', shareCamera ? '1' : '0');
+  if (shareCamera) {
+    for (const eye of eyes) eye.el.insertAdjacentHTML('beforeend', '<div class="live-badge">Camera shared</div>');
+  }
+  startLiveView({ eyes, mode, deviceId: dataSync.status().deviceId, getState: () => flow.state, shareCamera });
 
   // GPS (UR1): sends ARRIVED near the next section.
   const location = createLocationInput({ bus });
@@ -165,6 +220,8 @@ function begin(mode) {
     if (state !== lastState) {
       // A menu opens straight ahead of where you are looking, then stays there.
       menuAnchor = world.getHeadPose();
+      // New screen: look away before look-and-wait can choose anything on it.
+      dwell?.reset();
       // Demo mode: the next section is placed relative to the way you face
       // when guidance starts ("Turn left" = 60 degrees to the left).
       if (state === 'GUIDANCE') demoArrow = { yaw: menuAnchor.yaw + flow.currentSection().demoBearing, pitch: 0 };
@@ -175,7 +232,7 @@ function begin(mode) {
     ensurePracticeRoute();
     location.setTarget(state === 'GUIDANCE' ? sectionTarget()?.position ?? null : null);
 
-    hud.render(flow, store, menuAnchor, navigation(), gpsStatus());
+    hud.render(flow, store, menuAnchor, navigation(), gpsStatus(), dataSync.status());
 
     // UR3 the feature being recorded (yellow outline).
     const featurePose = ctx.candidate ?? ctx.draft?.pose;
@@ -191,6 +248,7 @@ function begin(mode) {
   }
 
   flow.subscribe(sync);
+  refreshHud = () => ['SUBMITTED', 'SUMMARY'].includes(flow.state) && sync();
   let gpsErrorShown = false;
   location.onUpdate(() => {
     // New distance on the guidance card, new GPS status on the map.
@@ -220,12 +278,42 @@ function begin(mode) {
   started.then((status) => {
     if (!status.camera) notice('Camera not available, so a plain background is shown. On the iPhone, open the https:// address and allow the camera.');
     else if (!status.motion) notice('Motion sensors are off: allow "Motion & Orientation" to look around.');
+    else if (status.lens === 'ultra-wide') notice('Using the wide (0.5×) camera.');
+    else notice('Using the normal camera: no wide (0.5×) camera was found on this phone.');
   });
 }
 
 // ---- small helpers ----------------------------------------------------------------
 
 const roundTo = (n, dp) => (n == null ? null : Math.round(n * 10 ** dp) / 10 ** dp);
+
+// The planned route from the research team's computer, or null.
+async function loadPlannedRoute() {
+  try {
+    const response = await fetch('api/route', { cache: 'no-store' });
+    if (!response.ok) return null;
+    const route = await response.json();
+    return route?.points?.length ? route : null;
+  } catch {
+    return null; // offline, or not served by our development server
+  }
+}
+
+// Small settings kept on the phone (storage can be missing, e.g. private browsing).
+function readSetting(key) {
+  try {
+    return storage?.getItem(key) ?? null;
+  } catch {
+    return null;
+  }
+}
+function saveSetting(key, value) {
+  try {
+    storage?.setItem(key, value);
+  } catch {
+    /* keep it for this visit only */
+  }
+}
 
 // Runs fn the first time only.
 function once(fn) {

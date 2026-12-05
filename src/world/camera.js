@@ -14,18 +14,29 @@
 import { cameraDirection, angleDiff, wrap360 } from './orientation.js';
 import { meanLuma } from '../core/light.js';
 
-// Approximate field of view of the iPhone main camera along the long side of
-// the picture, in degrees. Tune on the device if markers drift as you turn.
-const CAMERA_FOV_LONG_SIDE = 65;
+// Approximate field of view along the long side of the picture, in degrees,
+// for the iPhone main (1x) camera and the ultra-wide (0.5x) camera (D18).
+// Markers and menus are placed with it: tune on the device if they drift
+// against the real world as you turn your head.
+const MAIN_CAMERA_FOV = 65;
+const ULTRA_WIDE_FOV = 100;
+const LOOK_DOWN_DEG = -20; // looking further down than this shows the options menu (D20)
+
+// What we ask the camera for. 4:3 is the camera's full picture; 16:9 cuts off
+// the top and bottom, which made the view look zoomed in in Cardboard (D13).
+const VIDEO_SIZE = { width: { ideal: 1280 }, height: { ideal: 960 }, aspectRatio: { ideal: 4 / 3 } };
 const SMOOTHING = 0.25; // 0..1, lower = smoother but slower
 const OFFSCREEN_DEG = 80; // hide world-locked things further than this from the centre
 
-const ARROW_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21V4M5 10l7-7 7 7"/></svg>`;
+// Guidance arrow: a solid shape with a dark outline, so it stands out against
+// a bright sky or a dark path (D19). It points up when you face the section.
+const ARROW_SVG = `<svg viewBox="0 0 24 24"><path d="M12 1.5 L22 12 H16 V22.5 H8 V12 H2 Z" fill="currentColor" stroke="rgba(0,0,0,0.75)" stroke-width="1.2" stroke-linejoin="round"/></svg>`;
 
 export function createCameraWorld(eyes) {
   const raw = { yaw: 0, pitch: 0 }; // latest sensor reading
   const head = { yaw: 0, pitch: 0 }; // smoothed, used for drawing
-  const capabilities = { realWorld: false, hitTest: false, headTracking: false, compass: false };
+  const capabilities = { realWorld: false, hitTest: false, headTracking: false, compass: false, lens: null };
+  let cameraFov = MAIN_CAMERA_FOV;
   const frameCallbacks = [];
   let arrowTarget = null;
   let stream = null;
@@ -117,9 +128,48 @@ export function createCameraWorld(eyes) {
     if (v && v.videoWidth) {
       // The video is scaled to cover the view (object-fit: cover).
       const scale = Math.max(w / v.videoWidth, h / v.videoHeight);
-      return (Math.max(v.videoWidth, v.videoHeight) * scale) / CAMERA_FOV_LONG_SIDE;
+      return (Math.max(v.videoWidth, v.videoHeight) * scale) / cameraFov;
     }
-    return Math.max(w, h) / CAMERA_FOV_LONG_SIDE;
+    return Math.max(w, h) / cameraFov;
+  }
+
+  // D18: use the iPhone's ultra-wide (0.5x) camera when it has one. It shows
+  // much more of the street, so the view looks less zoomed in, especially in
+  // Cardboard. Safari only gives camera names after permission is granted, so
+  // we open the normal back camera first, then look for "Ultra Wide" and swap.
+  async function preferUltraWide(current) {
+    capabilities.lens = 'main';
+    let ultraWide;
+    try {
+      const devices = await navigator.mediaDevices.enumerateDevices();
+      ultraWide = devices.find((d) => d.kind === 'videoinput' && /ultra ?wide/i.test(d.label));
+    } catch {
+      return current;
+    }
+    if (!ultraWide) return current; // no 0.5x lens (or not listed): keep the normal camera
+    if (current.getVideoTracks()[0]?.getSettings().deviceId === ultraWide.deviceId) {
+      useLens('ultra-wide');
+      return current;
+    }
+    current.getTracks().forEach((t) => t.stop()); // phones only open one camera at a time
+    try {
+      const wide = await navigator.mediaDevices.getUserMedia({
+        audio: false,
+        video: { deviceId: { exact: ultraWide.deviceId }, ...VIDEO_SIZE },
+      });
+      useLens('ultra-wide');
+      return wide;
+    } catch {
+      // Could not open it: go back to the normal back camera.
+      return navigator.mediaDevices
+        .getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, ...VIDEO_SIZE } })
+        .catch((err) => err);
+    }
+  }
+
+  function useLens(lens) {
+    capabilities.lens = lens;
+    cameraFov = lens === 'ultra-wide' ? ULTRA_WIDE_FOV : MAIN_CAMERA_FOV;
   }
 
   function frame(now) {
@@ -128,11 +178,18 @@ export function createCameraWorld(eyes) {
     head.yaw = wrap360(head.yaw + angleDiff(raw.yaw, head.yaw) * SMOOTHING);
     head.pitch += (raw.pitch - head.pitch) * SMOOTHING;
 
+    // D20: the look-down options menu only appears once you look down,
+    // so it is never near the guidance arrow while you look ahead.
+    const lookingDown = String(head.pitch < LOOK_DOWN_DEG);
+
     eyes.forEach((eye, i) => {
+      if (eye.el.dataset.lookingDown !== lookingDown) eye.el.dataset.lookingDown = lookingDown;
       const ppd = pixelsPerDegree(eye);
       // World-locked rule: move everything tagged with a direction.
+      // data-yaw="follow" = body-locked: it turns with you but stays at its
+      // height (the look-down options menu, D13).
       for (const el of eye.el.querySelectorAll('[data-yaw]')) {
-        const dYaw = angleDiff(Number(el.dataset.yaw), head.yaw);
+        const dYaw = el.dataset.yaw === 'follow' ? 0 : angleDiff(Number(el.dataset.yaw), head.yaw);
         const dPitch = Number(el.dataset.pitch) - head.pitch;
         el.style.setProperty('--dx', `${dYaw * ppd}px`);
         el.style.setProperty('--dy', `${-dPitch * ppd}px`);
@@ -165,11 +222,13 @@ export function createCameraWorld(eyes) {
           ? DeviceOrientationEvent.requestPermission().catch(() => 'denied')
           : Promise.resolve('granted');
 
-      // 2. Ask for the rear camera. Nothing is recorded or sent: the picture
-      //    only goes to the screen (CLAUDE.md Section 11).
+      // 2. Ask for the rear camera. Nothing is recorded: the picture goes to
+      //    the screen (and, only if ticked, to the live view: D17).
       const cameraAsk = navigator.mediaDevices?.getUserMedia
         ? navigator.mediaDevices
-            .getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } } })
+            // 4:3 is the camera's full picture; 16:9 cuts off the top and bottom,
+            // which made the view look zoomed in, especially in Cardboard (D13).
+            .getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, ...VIDEO_SIZE } })
             .catch((err) => err)
         : Promise.resolve(new Error('Camera not supported (needs HTTPS)'));
 
@@ -182,7 +241,8 @@ export function createCameraWorld(eyes) {
       running = true;
       requestAnimationFrame(frame);
 
-      const [motion, cam] = await Promise.all([motionAsk, cameraAsk]);
+      let [motion, cam] = await Promise.all([motionAsk, cameraAsk]);
+      if (cam instanceof MediaStream) cam = await preferUltraWide(cam); // D18: the 0.5x lens if there is one
       if (cam instanceof MediaStream) {
         stream = cam;
         for (const eye of eyes) {
@@ -194,6 +254,7 @@ export function createCameraWorld(eyes) {
       return {
         camera: capabilities.realWorld,
         cameraError: cam instanceof MediaStream ? null : String(cam?.message ?? cam),
+        lens: capabilities.lens,
         motion: motion === 'granted',
       };
     },

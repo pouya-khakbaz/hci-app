@@ -24,8 +24,9 @@ export function createHud(eyes) {
     // anchor = { yaw, pitch } where world-locked panels should appear
     // nav = guidance info from main.js (GPS or demo), or null
     // gps = { accuracy } or { error }, for the status line on the map
-    render(flow, store, anchor, nav = null, gps = null) {
-      const html = renderState(flow, store, anchor, nav, gps);
+    // sent = { at, error } from sync.js: when data last reached the research team's computer
+    render(flow, store, anchor, nav = null, gps = null, sent = null) {
+      const html = renderState(flow, store, anchor, nav, gps, sent);
       for (const eye of eyes) {
         eye.hud.innerHTML = html;
         eye.el.dataset.state = flow.state; // lets CSS show the crosshair etc.
@@ -73,22 +74,61 @@ const worldPanel = (anchor, inner, cls = '') =>
 
 const stopWalking = `<span class="warn">${icon('warning')} Stop walking</span>`;
 
+// Look-down options menu (Cardboard only, decision D13).
+// Some screens keep their text in a corner of the view so the path ahead
+// stays clear (UR2). Corner panels move with your head, so the gaze dot can
+// never reach their buttons. In Cardboard the same buttons appear here
+// instead: below you, turning with you. Look down until the dot is on one,
+// then wait (look-and-wait, D12) or press the Cardboard button.
+// Degrees below level: a deliberate look down, out of sight when looking
+// ahead and well below the guidance arrow (D13, D20; was -40).
+const TRAY_PITCH = -52;
+const tray = (buttons) =>
+  `<section class="panel world-panel tray cardboard-only" data-yaw="follow" data-pitch="${TRAY_PITCH}">
+     <p class="tray-title">Options</p>
+     <div class="column">${buttons}</div>
+   </section>`;
+
+// One line saying whether the data reached the research team's computer (D14).
+function sentLine(sent, since = 0) {
+  if (sent?.at && sent.at >= since) return `<p class="muted row">${icon('check')} Sent to the research team</p>`;
+  return `<p class="muted row">${icon('sync')} Saved on this phone, will send when connected</p>`;
+}
+
 // Hint chips: what the frame button does here (CLAUDE.md Section 7).
 function hintChips(flow) {
   const a = frameActions(flow.state, flow.ctx);
   const chips = [];
   if (a.pressLabel) chips.push(`<span class="chip"><b>Press</b> ${esc(a.pressLabel)}</span>`);
   if (a.hold) chips.push(`<span class="chip"><b>Hold</b> ${esc(a.holdLabel)}</span>`);
+  // Look-and-wait (D12), shown only in the Cardboard viewer.
+  const dwell = dwellHint(flow);
+  if (dwell) chips.push(`<span class="chip cardboard-only">${dwell}</span>`);
   // Voice hints appear here once the voice adapter exists (phase 8).
   return `<div class="hints">${chips.join('')}</div>`;
+}
+
+// Which look-and-wait hint applies here (D12). Menus that stay put in the
+// world are looked at directly; screens with corner panels have the
+// look-down options menu instead (D13).
+const DWELL_STATES = new Set(['MISSION_MAP', 'CHOOSE_FOCUS', 'CHOOSE_MISSION', 'CATEGORY', 'DETAILS', 'PREVIEW', 'SUBMITTED', 'SUMMARY']);
+const TRAY_STATES = new Set(['GUIDANCE', 'ARRIVAL', 'SURVEY']);
+function dwellHint(flow) {
+  if (flow.state === 'TARGETING') {
+    return flow.ctx.candidate ? '<b>Look</b> at an answer and wait' : '<b>Hold still</b> 2 seconds to select';
+  }
+  if (TRAY_STATES.has(flow.state)) return '<b>Look down</b> for options';
+  return DWELL_STATES.has(flow.state) ? '<b>Look</b> at an option and wait' : null;
 }
 
 // Schematic map of the route (no map tiles: nothing is loaded from the internet).
 function routeMap(store, mission) {
   const sections = store.allSections();
   const route = mission ? mission.sectionIds.map((id) => sections.find((s) => s.id === id)) : [];
-  const start = [92, 96]; // bus stop
-  const line = [start, ...route.map((s) => s.map)].map((p) => p.join(',')).join(' ');
+  // The built-in route starts at the bus stop; a planned route (D15) starts at its first point.
+  const planned = sections.some((s) => s.planned);
+  const start = planned ? null : [92, 96];
+  const line = [...(start ? [start] : []), ...route.map((s) => s.map)].map((p) => p.join(',')).join(' ');
   const dots = sections
     .map((s) => {
       const [x, y] = s.map;
@@ -104,7 +144,7 @@ function routeMap(store, mission) {
       <rect class="block" x="95" y="30" width="20" height="35" rx="2"/>
       <path class="street" d="M0 45 H120 M60 0 V100 M88 30 V100"/>
       ${mission ? `<polyline class="route" points="${line}"/>` : ''}
-      <circle class="start" cx="${start[0]}" cy="${start[1]}" r="2.5"/>
+      ${start ? `<circle class="start" cx="${start[0]}" cy="${start[1]}" r="2.5"/>` : ''}
       ${dots}
     </svg>
     <div class="legend"><span><i class="dot unchecked"></i> Needs surveying</span><span><i class="dot checked"></i> Already checked</span></div>`;
@@ -122,7 +162,7 @@ function gpsLine(gps) {
   return `<p class="gps-line">${gps.error ? `GPS off: ${esc(gps.error)}` : 'GPS: finding your position…'}</p>`;
 }
 
-function renderState(flow, store, anchor, nav, gps) {
+function renderState(flow, store, anchor, nav, gps, sent) {
   const { state, ctx } = flow;
   const focus = flow.focus();
   const section = flow.currentSection();
@@ -154,7 +194,8 @@ function renderState(flow, store, anchor, nav, gps) {
                </button></li>`,
              )
              .join('')}
-         </ul>`,
+         </ul>
+         <footer>${button('BACK', 'Back')}</footer>`,
       );
       break;
 
@@ -172,7 +213,8 @@ function renderState(flow, store, anchor, nav, gps) {
                <p class="meta">${esc(m.name)} · ${m.sectionIds.length} sections · about ${m.estMinutes} minutes · ${esc(m.constraint)}</p>
              </div>`,
            )
-           .join('')}`,
+           .join('')}
+         <footer>${button('BACK', 'Back')}</footer>`,
         'wide',
       );
       break;
@@ -180,8 +222,13 @@ function renderState(flow, store, anchor, nav, gps) {
 
     // 2.1-2.2 Follow AR cues (UR1, UR2)
     case 'GUIDANCE': {
+      const guidanceOptions = tray(
+        button('NEXT', "I'm here", 'primary') +
+          button('TOGGLE_OVERLAYS', ctx.overlaysHidden ? 'Show guidance' : 'Hide guidance') +
+          button('SKIP', 'Skip section'),
+      );
       if (ctx.overlaysHidden) {
-        body = `<div class="corner top-left small-note">Guidance hidden</div>`;
+        body = `<div class="corner top-left small-note">Guidance hidden</div>${guidanceOptions}`;
         break;
       }
       // Which way to go: from the GPS + compass when we have them,
@@ -222,7 +269,8 @@ function renderState(flow, store, anchor, nav, gps) {
             <p class="nav-status">${esc(status)}</p>
           </div>
         </section>
-        <div class="corner top-right small-note">Section ${ctx.sectionIndex + 1} of ${mission.sectionIds.length}</div>`;
+        <div class="corner top-right small-note">Section ${ctx.sectionIndex + 1} of ${mission.sectionIds.length}</div>
+        ${guidanceOptions}`;
       break;
     }
 
@@ -232,8 +280,9 @@ function renderState(flow, store, anchor, nav, gps) {
         <section class="panel corner top-right arrival-card">
           <div class="row">${icon('info')}<h2>Survey point: ${esc(section.name)}</h2></div>
           <p>Stop here to survey this section.</p>
-          <div class="row end">${button('SKIP', 'Skip')}${button('NEXT', 'Start survey', 'primary')}</div>
-        </section>`;
+          <div class="row end handheld-only">${button('SKIP', 'Skip')}${button('NEXT', 'Start survey', 'primary')}</div>
+        </section>
+        ${tray(button('NEXT', 'Start survey', 'primary') + button('SKIP', 'Skip section'))}`;
       break;
 
     // 3.1 Scan section; Report barrier control on the main survey view
@@ -246,10 +295,11 @@ function renderState(flow, store, anchor, nav, gps) {
           <ul>${focus.checklist.map((c) => `<li>${esc(c)}</li>`).join('')}</ul>
           ${count ? `<p class="recorded">${icon('check')} ${count} recorded here</p>` : ''}
         </section>
-        <div class="corner bottom-right stack">
+        <div class="corner bottom-right stack handheld-only">
           ${button('NEXT', 'Next section')}
           ${button('REPORT', 'Report barrier', 'record')}
-        </div>`;
+        </div>
+        ${tray(button('REPORT', 'Report barrier', 'record') + button('NEXT', 'Next section'))}`;
       break;
     }
 
@@ -279,7 +329,8 @@ function renderState(flow, store, anchor, nav, gps) {
              })
              .join('')}
          </ul>
-         ${ctx.draft.category ? '' : '<p class="muted">No suggestion here: look at a category and press.</p>'}`,
+         ${ctx.draft.category ? '' : '<p class="muted">No suggestion here: look at a category and press.</p>'}
+         <footer>${button('BACK', 'Back')}</footer>`,
         'narrow beside',
       );
       break;
@@ -324,7 +375,7 @@ function renderState(flow, store, anchor, nav, gps) {
       body = worldPanel(
         anchor,
         `<div class="row">${icon('check')}<h2>Observation saved – awaiting review</h2></div>
-         <p class="muted row">${icon('sync')} Saved on this phone, will sync when online</p>
+         ${sentLine(sent, store.listObservations().at(-1)?.time ?? 0)}
          <footer>${button('NEXT', 'Continue survey', 'primary')}</footer>`,
         'narrow',
       );
@@ -341,6 +392,7 @@ function renderState(flow, store, anchor, nav, gps) {
            <li><strong>${ctx.skipped.length}</strong> sections skipped</li>
          </ul>
          <p class="muted">Each observation is checked by an independent reviewer before researchers use it to study access on campus.</p>
+         ${sentLine(sent, store.lastMissionRun()?.finishedAt ?? 0)}
          <footer>${button('NEXT', 'Finish', 'primary')}</footer>`,
         'narrow',
       );

@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>StreetSmart live view</title>
+  </head>
+  <body class="live-page">
+    <!--
+      Live view for the research team (decision D16). Runs on the team's
+      computer. Shows what a phone is showing right now: the panels, gaze dot,
+      ring, markers and arrow, over a small camera picture if the phone shares
+      it (D17), otherwise over a plain sky-and-ground background.
+    -->
+    <header class="live-bar">
+      <strong>StreetSmart live view</strong>
+      <span id="live-status">Waiting for a phone… Open the app on the phone and start a survey.</span>
+      <label id="phone-choice" hidden>Phone <select id="phones"></select></label>
+      <a href="planner.html">Route planner</a>
+    </header>
+    <div id="stage" class="live-stage">
+      <main id="app">
+        <div class="eye" data-eye="single">
+          <img class="live-camera" alt="" hidden />
+          <div class="world-layer"></div>
+          <div class="hud"></div>
+          <div class="reticle"></div>
+          <div class="dwell-ring" hidden><svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="16" pathLength="100" /></svg></div>
+        </div>
+      </main>
+    </div>
+    <p id="live-note" class="live-note">The camera picture appears only when it is switched on at the phone ("Show the camera picture…" on the start screen). Nothing here is saved.</p>
+    <script type="module" src="/src/live/live.js"></script>
+  </body>
+</html>

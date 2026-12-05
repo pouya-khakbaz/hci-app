@@ -1,8 +1,8 @@
 // Data store: focuses, sections, missions and the observations the volunteer makes.
 //
-// Everything stays on the device (CLAUDE.md Section 11): there is no server.
 // Observations are kept in memory and copied to localStorage so they survive
-// a page reload. Review status is simulated (TR4).
+// a page reload. Review status is simulated (TR4). sync.js sends a copy to
+// the research team's computer whenever something changes (D14, TR7).
 //
 // `storage` is passed in so tests can use a fake one instead of localStorage.
 
@@ -23,17 +23,24 @@ export function createStore({ focuses, sectionsData, storage = null, now = () =>
   const positions = load(storage, POSITIONS_KEY);
 
   // A section with its position filled in (or null if none is known yet).
+  // A position from the route planner (D15) wins; otherwise one saved on this
+  // phone with route setup; otherwise the one in sections.json.
   function withPosition(s) {
-    return s ? { ...s, position: positions[s.id] ?? s.position ?? null } : null;
+    if (!s) return null;
+    return { ...s, position: s.planned ? s.position : positions[s.id] ?? s.position ?? null };
   }
 
   // TR3: observation data model.
   // { id, sectionId, focusId, category, severity, unsure, pose, time, status }
   const observations = saved.observations ?? [];
   const checkedIds = new Set(saved.checkedIds ?? []);
+  // One entry per finished mission: what was surveyed, skipped and recorded.
+  const missionRuns = saved.missionRuns ?? [];
+  const listeners = new Set();
 
   function persist() {
-    write(storage, STORAGE_KEY, { observations, checkedIds: [...checkedIds] });
+    write(storage, STORAGE_KEY, { observations, checkedIds: [...checkedIds], missionRuns });
+    for (const fn of listeners) fn();
   }
 
   return {
@@ -72,6 +79,26 @@ export function createStore({ focuses, sectionsData, storage = null, now = () =>
     },
 
     listObservations: () => [...observations],
+
+    // 5.1 Summary: remember how the mission went (for the research team).
+    recordMissionRun(run) {
+      missionRuns.push({ ...run, finishedAt: now() });
+      persist();
+    },
+    lastMissionRun: () => missionRuns.at(-1) ?? null,
+
+    // Everything the research team receives (D14). No names, photos or sound.
+    snapshot: () => ({
+      observations: [...observations],
+      checkedSections: [...checkedIds],
+      missionRuns: [...missionRuns],
+    }),
+
+    // Called after every change (sync.js uses it to send the data).
+    onChange(fn) {
+      listeners.add(fn);
+      return () => listeners.delete(fn);
+    },
   };
 }
 

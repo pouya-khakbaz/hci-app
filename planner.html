@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>StreetSmart route planner</title>
+  </head>
+  <body>
+    <!--
+      Route planner for the research team (decision D15). Runs on the team's
+      computer, not on the phone. Plan the survey route on a map; phones
+      loaded from this computer follow it. Also shows the data phones have
+      sent back (D14).
+    -->
+    <div class="planner">
+      <aside class="sidebar">
+        <h1>StreetSmart route planner</h1>
+        <p class="links"><a href="live.html" target="_blank">Open the live view</a> (watch a phone's screen)</p>
+        <p class="help">
+          <b>Click the map</b> to add a survey point at the end of the route. Drag a point to move it.
+          Then press <b>Save route for the phones</b>. Phones pick up the route next time the app is opened.
+        </p>
+
+        <label class="field">Route name <input id="route-name" maxlength="80" /></label>
+
+        <ol id="points" class="points"></ol>
+        <p id="totals" class="totals"></p>
+
+        <div class="actions">
+          <button id="save" class="primary">Save route for the phones</button>
+          <button id="remove">Remove planned route</button>
+        </div>
+        <p id="message" class="message" role="status"></p>
+
+        <section class="received">
+          <h2>Data sent by phones</h2>
+          <p id="received-summary" class="help">Loading…</p>
+          <ul id="received-list" class="received-list"></ul>
+          <div class="actions">
+            <button id="refresh">Refresh</button>
+            <a class="button" href="api/received?download=1" download="streetsmart-data.json">Download all (JSON)</a>
+          </div>
+        </section>
+      </aside>
+      <div id="map" class="map" aria-label="Map for planning the route"></div>
+    </div>
+    <script type="module" src="/src/planner/planner.js"></script>
+  </body>
+</html>

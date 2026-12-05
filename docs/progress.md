@@ -4,20 +4,48 @@ One entry per working session: what was built, what works, what is next, questio
 
 ---
 
-## 5 Dec 2026 – Session 2: Bluetooth clicker / remote
+## 5 Dec 2026 – Session 2 (continued): head pointer everywhere, data back to the team, route planner
+
+**Built**
+- **Head pointer on every screen (D13):** the gaze dot is always shown. Guidance, arrival and survey have a *look-down options menu* in Cardboard (look down about 40 degrees). Back buttons on the focus, mission and category menus.
+- **Smaller in Cardboard (D13):** panels, text and icons about 25% smaller; the camera uses its full 4:3 picture so the view is less zoomed in.
+- **Data comes back (D14):** every observation is sent automatically to this computer, into `data/received/` (one file per phone). Shown on the planner page.
+- **Route planner (D15):** open `http://localhost:5173/planner.html` on the computer, click the map to add survey points, save. Phones follow that route the next time the app is opened.
+- **Live view (D16, D17):** `http://localhost:5173/live.html` shows what the phone is showing right now (panels, gaze dot, ring), plus a small camera picture if "Show the camera picture…" is ticked on the phone.
+- **Ultra-wide camera (D18):** the app switches to the iPhone's 0.5× camera when it has one.
+- **Bigger guidance arrow (D19):** solid, thick, fully opaque, about twice as big and higher in the view, still below the gaze dot; then made about half see-through (D21).
+- **Options menu out of the way (D20):** see-through, lower (52 degrees down), and only shown once you look down.
+- **Coursework data support:** `docs/research-group-interview.md` (interview guide for student researchers, mapped to the mark scheme) and `docs/participant-data-guide.md` + `participant-data/` (codes, anonymisation rules, an Excel workbook with one sheet per section, and a double-click export that writes one file per participant, the ReadMe and the submission zip). Filled-in participant files are kept out of git.
+- 16 new unit tests (51 in total); the app builds.
+
+**Works (desktop preview):** a route planned on the map reached the app ("3 sections, about 11 minutes, 345 metres"); an observation recorded in the app arrived in `data/received/` and the screen said "Sent to the research team"; the options menu appears below the view and moves up as you look down. The test route and test data were removed afterwards.
+
+**Not yet checked on the iPhone:** the look-down menu angle and sizes in the viewer, the 4:3 camera, and sending data over Wi-Fi from the phone.
+
+**Next:** plan the real route on the planner; try a full mission in the viewer outdoors.
+
+**Questions for the design conversation**
+- D14 and D17 change the privacy rule in CLAUDE.md Section 11 (data, and optionally low-resolution camera pictures, now go to the research team's computer). How should the report's ethics section and consent form word this?
+- The architecture diagram needs a "research computer" box: planner page, live view and received data.
+
+---
+
+## 5 Dec 2026 – Session 2: remote input and look-and-wait
 
 **Built (D11):** a Bluetooth presentation clicker now works as the frame button on the iPhone. Forward = frame button (press or hold), back = Back (the screen's secondary action). A notice confirms "Clicker connected"; any key the app doesn't use is named once, to help set up an unusual clicker.
 
 **Why not the volume buttons:** Safari on iPhone does not pass volume-button presses to web pages; only a native app could. A native app (Capacitor) was discussed but needs a Mac or a cloud build service and an Apple developer account, so it was not chosen.
 
-**The team's remote (A/B/C/D buttons):** a new test page, `https://<computer-ip>:5174/remote-test.html`, showed the iPhone receives C as "volume up" and D as "volume down". C is now the frame button, D is Back.
+**The team's remote (A/B/C/D buttons):** a new test page, `https://<computer-ip>:5174/remote-test.html`, showed the iPhone receives C as "volume up" and D as "volume down". C is now the frame button, D is Back. In the app, C and D only changed the volume, even with a silent sound playing, and a later test showed nothing from the remote at all. The remote was dropped for the iPhone.
 
-**Works:** checked in the desktop preview with simulated keys (Page Down/Up and volume up/down) in Cardboard mode. 35 unit tests pass. The remote itself is still to be tried with the app on the iPhone.
+**Look-and-wait (D12):** in Cardboard mode, look at a menu option for 1.5 seconds to choose it (a teal ring fills round the gaze dot). To select a barrier, hold it in the circle and keep still for 2 seconds. The Cardboard button still works. Nothing is chosen until the gaze has moved, so a menu never chooses itself when it opens. 8 new unit tests (43 in total).
 
-**Next:** pair the clicker with the iPhone and test in Cardboard mode; then the outdoor GPS test (D10) and saving the real campus positions.
+**Works (desktop preview, Cardboard mode):** looking at "Start a mission" and then "Lighting" chose them after the ring filled; a menu that opened with an option under the gaze dot did not choose it. Not yet tried on the iPhone in the viewer.
+
+**Next:** try look-and-wait on the iPhone in the Cardboard viewer and tune the waits (1.5 s / 2 s); then the outdoor GPS test (D10) and saving the real campus positions.
 
 **Questions for the design conversation**
-- Should the report present the clicker as the stand-in for the frame button on the glasses (in hi-fi v1)?
+- The arrival prompt and survey buttons are head-locked at the edges, so they cannot be looked at and still need the Cardboard button. Should they become look-at-able (e.g. a small action bar you look down to)?
 
 ---
 

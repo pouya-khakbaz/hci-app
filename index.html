@@ -21,7 +21,10 @@
           <button id="start-cardboard" class="primary">Use with Cardboard</button>
           <button id="start-handheld">Hold the phone</button>
         </div>
-        <p>When asked, allow the camera, motion sensors and location. The camera picture and your position stay on this phone: nothing is recorded or sent anywhere.</p>
+        <p>When asked, allow the camera, motion sensors and location. The camera picture never leaves this phone. Your observations (what, where and when) are sent only to the research team's computer: no names, photos or sound. The team can watch this screen live; the camera picture only if the box below is ticked. Nothing from the live view is saved.</p>
+        <!-- D17: camera picture in the live view, off unless ticked -->
+        <label class="share-camera"><input type="checkbox" id="share-camera" /> Show the camera picture in the research team's live view</label>
+        <p id="route-note" class="route-note"></p>
         <!-- Facilitator only: shown when the address ends with ?facilitator=1 -->
         <button id="open-setup" hidden>Route setup (facilitator)</button>
       </div>

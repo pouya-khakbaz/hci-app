@@ -1,0 +1,113 @@
+RESEARCH GROUP INTERVIEW (requirements elicitation)
+===================================================
+Code:              R_
+Date:              __/__/2026
+Interviewer(s):    {group member codes, e.g. X1 asks, X2 notes}
+Format:            [ ] one-to-one   [ ] focus group (other codes present: ___)
+Length:            __ minutes
+Recording type:    notes, not a transcript (exact quotes in "quotation marks")
+UoB student confirmed:  [ ] yes
+Consent given (verbal): [ ] yes
+
+Research area (general only, e.g. "transport geography PhD"; never the group
+or supervisor's name): ______________________
+
+Write the participant's words, not our interpretation.
+Skipped question -> write "skipped". Didn't answer -> "no answer".
+
+--- Context ---------------------------------------------------------------
+1. Can you describe the research you do, and where data collected by
+   volunteers fits into it?
+A:
+
+2. What is the biggest problem with the data about paths, kerbs, crossings
+   and lighting that you can get today?
+A:
+
+--- What the data must contain ----------------------------------------------
+3. If a volunteer reports a barrier, what information must it include for
+   you to use it?
+A:
+
+4. How precise does the location need to be? For example, "somewhere on
+   this path" versus "this exact kerb".
+A:
+
+5. How should barriers be categorised: a short fixed list, a longer
+   detailed list, or free text?
+A:
+
+6. How should volunteers say how severe a barrier is, or that they aren't
+   sure?
+A:
+
+--- Coverage -----------------------------------------------------------------
+7. Is it useful to know that a section was checked and no barrier was
+   found? How would you use that?
+A:
+
+8. How would you decide which places volunteers should survey first?
+A:
+
+--- Volunteers ---------------------------------------------------------------
+9. In your experience, what makes volunteers stop contributing to citizen
+   science projects?
+A:
+
+10. What feedback should volunteers get after they submit something?
+A:
+
+--- Data quality -------------------------------------------------------------
+11. How would you check that a volunteer's observation is correct before
+    using it?
+A:
+
+--- Ethics and privacy -------------------------------------------------------
+12. What privacy risks do you see in volunteers recording the street, and
+    how should they be handled?
+A:
+
+13. How should people with access needs be involved, given that the data is
+    about them?
+A:
+
+--- AR and our concept (read the concept paragraph first) -------------------
+Concept paragraph read out:  [ ] yes
+
+14. Compared with a phone app where volunteers drop a pin on a map, would
+    selecting the actual feature by looking at it make the data more useful
+    to you? Why or why not?
+A:
+
+15. Would showing earlier observations on the feature itself, with their
+    date, help volunteers judge whether conditions have changed? Could it
+    bias them?
+A:
+
+--- Card sort ----------------------------------------------------------------
+Put an X in one column per card. Write their reason in their words.
+
+Card                                               Must Should Could Not  Reason
+Guided to places that haven't been checked yet     [ ]  [ ]    [ ]   [ ]
+Select the exact feature they are reporting        [ ]  [ ]    [ ]   [ ]
+Category, location, time, severity, uncertainty    [ ]  [ ]    [ ]   [ ]
+Mark a place as "checked, no barrier"              [ ]  [ ]    [ ]   [ ]
+Reports are reviewed before they are used          [ ]  [ ]    [ ]   [ ]
+Volunteers see what happened to their reports      [ ]  [ ]    [ ]   [ ]
+Faces/number plates blurred, no personal data      [ ]  [ ]    [ ]   [ ]
+Recording blocked while walking                    [ ]  [ ]    [ ]   [ ]
+Missions respect volunteer's mobility constraints  [ ]  [ ]    [ ]   [ ]
+Works without signal, sends data later             [ ]  [ ]    [ ]   [ ]
+Earlier reports shown on the feature               [ ]  [ ]    [ ]   [ ]
+Blank card: ______________________________         [ ]  [ ]    [ ]   [ ]
+
+--- Closing ------------------------------------------------------------------
+Anything to add?
+A:
+Anything they asked us to remove from the notes?  [ ] no  [ ] yes -> removed
+
+--- After the session (from the notes above only) ---------------------------
+Three key points (quote where possible):
+1.
+2.
+3.
