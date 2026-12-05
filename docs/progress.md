@@ -4,6 +4,23 @@ One entry per working session: what was built, what works, what is next, questio
 
 ---
 
+## 5 Dec 2026 – Session 2: Bluetooth clicker / remote
+
+**Built (D11):** a Bluetooth presentation clicker now works as the frame button on the iPhone. Forward = frame button (press or hold), back = Back (the screen's secondary action). A notice confirms "Clicker connected"; any key the app doesn't use is named once, to help set up an unusual clicker.
+
+**Why not the volume buttons:** Safari on iPhone does not pass volume-button presses to web pages; only a native app could. A native app (Capacitor) was discussed but needs a Mac or a cloud build service and an Apple developer account, so it was not chosen.
+
+**The team's remote (A/B/C/D buttons):** a new test page, `https://<computer-ip>:5174/remote-test.html`, showed the iPhone receives C as "volume up" and D as "volume down". C is now the frame button, D is Back.
+
+**Works:** checked in the desktop preview with simulated keys (Page Down/Up and volume up/down) in Cardboard mode. 35 unit tests pass. The remote itself is still to be tried with the app on the iPhone.
+
+**Next:** pair the clicker with the iPhone and test in Cardboard mode; then the outdoor GPS test (D10) and saving the real campus positions.
+
+**Questions for the design conversation**
+- Should the report present the clicker as the stand-in for the frame button on the glasses (in hi-fi v1)?
+
+---
+
 ## 3 Dec 2026 – Session 1 (continued): GPS fix after first iPhone test
 
 **Problem:** on the iPhone, guidance showed "no GPS". Cause: no section positions were saved yet, so the app fell back to demo mode without saying the GPS itself was fine.

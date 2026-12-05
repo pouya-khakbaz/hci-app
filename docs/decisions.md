@@ -72,3 +72,11 @@ These entries become report text for Sections 4.5 (hi-fi v1) and 4.6 (hi-fi v2).
 - **Why:** they appear to be Google Street View imagery (licence forbids it, brief Section 11) and show unblurred faces.
 - **Requirements:** TR5.
 - **Evidence:** brief Section 11.
+
+### D11 · 5 Dec 2026 · Bluetooth clicker as the frame button
+- **Decision:** a Bluetooth presentation clicker can be used as the frame button in both handheld and Cardboard modes. The forward button (Page Down, or Right/Down arrow) acts as the frame button: a short press, or a hold for the secondary action. The back button (Page Up, or Left/Up arrow) does the screen's secondary action directly (what a hold does, usually Back). A notice says "Clicker connected" the first time it is used. Any other key shows its name once, so a clicker with unusual keys can be set up. On the desktop the arrow keys keep their job of looking around.
+- **Why:** the user wanted to use the iPhone's volume buttons. Safari on iPhone does not give web pages the volume buttons (only a native app can read them), but a clicker connects as a keyboard, and Safari does pass keyboard keys to the page. A small clicker in the hand is closer to a button on the glasses frame than tapping the Cardboard, and the second button gives a real "Back".
+- **Requirements:** UR5 (flexible input).
+- **Evidence:** project team request, 5 Dec.
+- **Update, 5 Dec:** the team's remote has A/B/C/D buttons. A test page (`/remote-test.html`, lists every key, mouse, gamepad and media event the page receives) showed that Safari receives its **C** button as the key "AudioVolumeUp" and **D** as "AudioVolumeDown". So **C = frame button** and **D = Back**. A notice says "Remote connected: C = frame button, D = Back". A and B send nothing the page can use.
+- **Limitations:** C and D may also change the phone's volume, because the page cannot stop that. C's press and release arrive together, so C cannot do a "hold"; D gives Back instead. The test page can check any other remote before an evaluation session.

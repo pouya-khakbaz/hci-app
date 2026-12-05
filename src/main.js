@@ -63,6 +63,22 @@ function begin(mode) {
     frameButtonEl,
     getActions: () => frameActions(flow.state, flow.ctx),
     getGazeCommand: gaze.current,
+    // With motion sensors the arrow keys are not needed for looking around,
+    // so a clicker that sends arrow keys can use them.
+    arrowsAreFree: () => world.capabilities.headTracking,
+    onClickerKey: once((key) =>
+      notice(
+        key.includes('Volume')
+          ? 'Remote connected: C = frame button, D = Back.'
+          : 'Clicker connected: forward button = frame button, back button = Back.',
+      ),
+    ),
+    onUnknownKey: (key) => {
+      // Helps set up a clicker that sends unusual keys: say which key it was, once.
+      if (IGNORED_KEYS.includes(key) || unknownKeysShown.has(key)) return;
+      unknownKeysShown.add(key);
+      notice(`The key "${key}" does nothing in StreetSmart. If it came from your clicker, tell Claude its name.`);
+    },
   });
 
   // GPS (UR1): sends ARRIVED near the next section.
@@ -210,6 +226,21 @@ function begin(mode) {
 // ---- small helpers ----------------------------------------------------------------
 
 const roundTo = (n, dp) => (n == null ? null : Math.round(n * 10 ** dp) / 10 ** dp);
+
+// Runs fn the first time only.
+function once(fn) {
+  let done = false;
+  return (...args) => {
+    if (done) return;
+    done = true;
+    fn(...args);
+  };
+}
+
+// Keys that never come from a clicker (modifiers, and the arrows used for
+// looking around on the desktop): no "does nothing" notice for these.
+const IGNORED_KEYS = ['Shift', 'Control', 'Alt', 'Meta', 'CapsLock', 'Tab', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'];
+const unknownKeysShown = new Set();
 
 function notice(text) {
   const el = document.getElementById('notice');

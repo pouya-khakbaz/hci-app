@@ -1,0 +1,159 @@
+<!doctype html>
+<!--
+  Remote test page (not part of the StreetSmart app).
+
+  Shows everything a Bluetooth remote sends to the page, so we can tell what
+  kind of device it is and map its buttons to the frame button (decision D11):
+    - keyboard keys        (presentation clickers, "key" mode remotes)
+    - mouse / touch        ("mouse" mode remotes move a pointer and click)
+    - gamepad buttons      (game controllers, via the Gamepad API)
+    - media buttons        (play/pause, next/previous track, via Media Session)
+
+  Open it at https://<computer-ip>:5174/remote-test.html on the phone.
+  Nothing is stored or sent anywhere.
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no" />
+  <title>Remote test</title>
+  <style>
+    :root { color-scheme: dark; }
+    body {
+      margin: 0; padding: 16px; background: #111; color: #fff;
+      font: 18px/1.4 system-ui, -apple-system, sans-serif;
+    }
+    h1 { font-size: 24px; margin: 0 0 8px; }
+    p { margin: 0 0 12px; color: #ccc; }
+    button {
+      font: inherit; padding: 12px 16px; border-radius: 10px; border: 0;
+      background: #2b8a9e; color: #fff; margin: 0 8px 8px 0;
+    }
+    #status { font-size: 15px; color: #9ad; margin-bottom: 8px; }
+    #log { list-style: none; padding: 0; margin: 0; font-family: ui-monospace, Menlo, monospace; font-size: 16px; }
+    #log li { padding: 6px 8px; border-bottom: 1px solid #333; }
+    #log li.key { color: #ffd166; }
+    #log li.pointer { color: #8ecae6; }
+    #log li.pad { color: #90e0a0; }
+    #log li.media { color: #f4a3c0; }
+  </style>
+</head>
+<body>
+  <h1>Remote test</h1>
+  <p>1. Tap <b>Start</b>. 2. Press each remote button (A, B, C, D, the joystick, any others) one at a time, slowly. 3. Take a screenshot and send it to Claude.</p>
+  <button id="start">Start</button>
+  <button id="clear">Clear</button>
+  <div id="status">Not started.</div>
+  <ol id="log"></ol>
+
+  <script>
+    const logEl = document.getElementById('log');
+    const statusEl = document.getElementById('status');
+    let started = false;
+
+    function log(kind, text) {
+      const li = document.createElement('li');
+      li.className = kind;
+      const time = new Date().toLocaleTimeString([], { hour12: false });
+      li.textContent = `${time}  ${kind.toUpperCase()}  ${text}`;
+      logEl.prepend(li);
+      while (logEl.children.length > 60) logEl.lastChild.remove();
+    }
+
+    // ---- keyboard ----
+    for (const type of ['keydown', 'keyup']) {
+      window.addEventListener(type, (e) => {
+        e.preventDefault();
+        log('key', `${type}  key="${e.key}"  code="${e.code}"${e.repeat ? '  (repeat)' : ''}`);
+      });
+    }
+
+    // ---- mouse / touch ----
+    for (const type of ['pointerdown', 'pointerup']) {
+      window.addEventListener(type, (e) => {
+        if (e.target.closest('button')) return; // our own Start/Clear buttons
+        log('pointer', `${type}  type=${e.pointerType}  button=${e.button}  at ${Math.round(e.clientX)},${Math.round(e.clientY)}`);
+      });
+    }
+    let lastMove = 0;
+    window.addEventListener('pointermove', (e) => {
+      if (e.pointerType !== 'mouse' || Date.now() - lastMove < 500) return;
+      lastMove = Date.now();
+      log('pointer', `mouse moved to ${Math.round(e.clientX)},${Math.round(e.clientY)}`);
+    });
+    window.addEventListener('wheel', (e) => log('pointer', `wheel  dx=${Math.round(e.deltaX)}  dy=${Math.round(e.deltaY)}`), { passive: true });
+
+    // ---- gamepad ----
+    window.addEventListener('gamepadconnected', (e) => log('pad', `connected: "${e.gamepad.id}"  mapping=${e.gamepad.mapping || 'none'}`));
+    window.addEventListener('gamepaddisconnected', (e) => log('pad', `disconnected: "${e.gamepad.id}"`));
+    const padState = {};
+    function pollPads() {
+      for (const pad of navigator.getGamepads?.() ?? []) {
+        if (!pad) continue;
+        const prev = padState[pad.index] ?? { buttons: [], axes: [] };
+        pad.buttons.forEach((b, i) => {
+          if (b.pressed !== !!prev.buttons[i]) log('pad', `button ${i} ${b.pressed ? 'down' : 'up'}`);
+        });
+        pad.axes.forEach((a, i) => {
+          const v = Math.round(a);
+          if (v !== (prev.axes[i] ?? 0)) log('pad', `axis ${i} = ${v}`);
+        });
+        padState[pad.index] = { buttons: pad.buttons.map((b) => b.pressed), axes: pad.axes.map((a) => Math.round(a)) };
+      }
+      requestAnimationFrame(pollPads);
+    }
+    requestAnimationFrame(pollPads);
+
+    // ---- media buttons ----
+    // Music-mode remotes send play/pause and next/previous track. The page only
+    // receives them while it is playing audio, so Start plays a silent sound.
+    function silentWavUrl() {
+      const rate = 8000, seconds = 1, n = rate * seconds;
+      const buf = new ArrayBuffer(44 + n);
+      const v = new DataView(buf);
+      const str = (o, s) => [...s].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
+      str(0, 'RIFF'); v.setUint32(4, 36 + n, true); str(8, 'WAVE'); str(12, 'fmt ');
+      v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+      v.setUint32(24, rate, true); v.setUint32(28, rate, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true);
+      str(36, 'data'); v.setUint32(40, n, true);
+      for (let i = 0; i < n; i++) v.setUint8(44 + i, 128); // 8-bit silence
+      return URL.createObjectURL(new Blob([buf], { type: 'audio/wav' }));
+    }
+    const audio = new Audio(silentWavUrl());
+    audio.loop = true;
+    audio.addEventListener('volumechange', () => log('media', `volume changed to ${audio.volume}`));
+
+    const mediaActions = ['play', 'pause', 'stop', 'nexttrack', 'previoustrack', 'seekforward', 'seekbackward'];
+    function setupMediaSession() {
+      if (!('mediaSession' in navigator)) {
+        log('media', 'Media Session not supported in this browser');
+        return;
+      }
+      navigator.mediaSession.metadata = new MediaMetadata({ title: 'Remote test' });
+      for (const action of mediaActions) {
+        try {
+          navigator.mediaSession.setActionHandler(action, () => {
+            log('media', action);
+            audio.play().catch(() => {}); // keep playing so later presses still arrive
+          });
+        } catch { /* action not supported */ }
+      }
+    }
+
+    document.getElementById('start').addEventListener('click', async () => {
+      if (started) return;
+      started = true;
+      setupMediaSession();
+      try {
+        await audio.play();
+        statusEl.textContent = 'Listening for keys, mouse, gamepad and media buttons.';
+      } catch (err) {
+        statusEl.textContent = `Listening (silent audio could not start: ${err.message}).`;
+      }
+      const pads = (navigator.getGamepads?.() ?? []).filter(Boolean);
+      log('pad', pads.length ? `already connected: ${pads.map((p) => `"${p.id}"`).join(', ')}` : 'no gamepad seen yet (press a button to wake it)');
+    });
+    document.getElementById('clear').addEventListener('click', () => (logEl.innerHTML = ''));
+  </script>
+</body>
+</html>
