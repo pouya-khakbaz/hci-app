@@ -5,6 +5,10 @@
 // server writes the route to data/route.json, and phones that open the app
 // from this computer follow it (src/core/route.js).
 //
+// The online copy on GitHub Pages (D23) has no server: there, "Send to phone"
+// puts the route in a link and a QR code (src/core/routeLink.js), and the
+// route being planned is kept in this browser until then.
+//
 // The map uses OpenStreetMap tiles. They are only loaded on this computer,
 // never on the phone (CLAUDE.md Section 11: the phone loads nothing but the app).
 
@@ -15,6 +19,12 @@ import sectionsData from '../data/sections.json';
 import focuses from '../data/focuses.json';
 import { SEVERITIES } from '../core/store.js';
 import { distanceMetres, formatMetres } from '../core/geo.js';
+import { routeLink } from '../core/routeLink.js';
+import { HOSTED, PUBLIC_APP_URL, BUILT_IN_ROUTE } from '../config.js';
+import qrcode from 'qrcode-generator';
+
+if (HOSTED) document.body.classList.add('hosted');
+const DRAFT_KEY = 'streetsmart:planner-draft'; // online copy: the route being planned, in this browser
 
 const BATH_CAMPUS = [51.3782, -2.3264]; // the Parade, University of Bath
 
@@ -104,9 +114,18 @@ function drawList() {
 }
 
 function changed() {
-  saved = false;
+  saved = HOSTED; // online copy: kept in this browser straight away
+  if (HOSTED) keepDraft();
   drawMap();
   drawList();
+}
+
+function keepDraft() {
+  try {
+    localStorage.setItem(DRAFT_KEY, JSON.stringify(route));
+  } catch {
+    /* private browsing: kept until the page is closed */
+  }
 }
 
 // ---- the list's buttons and text boxes ------------------------------------------------
@@ -130,12 +149,14 @@ $('points').addEventListener('input', (e) => {
   const { field, i } = e.target.dataset;
   if (!field) return;
   route.points[Number(i)][field] = e.target.value;
-  saved = false;
+  saved = HOSTED;
+  if (HOSTED) keepDraft();
   drawMap();
 });
 $('route-name').addEventListener('input', (e) => {
   route.name = e.target.value;
-  saved = false;
+  saved = HOSTED;
+  if (HOSTED) keepDraft();
 });
 
 // ---- saving ------------------------------------------------------------------------
@@ -168,6 +189,49 @@ $('remove').addEventListener('click', async () => {
   drawMap();
   drawList();
   say('Planned route removed. The list shows the built-in example points again.');
+});
+
+// ---- send to phone (D23) ---------------------------------------------------------------
+// The route goes into a link to the online app; the QR code holds the same link.
+$('send').addEventListener('click', () => {
+  if (route.points.length === 0) return say('Add some points first: click the map.', true);
+  const unplaced = route.points.findIndex((p) => p.lat == null);
+  if (unplaced >= 0) return say(`Point ${unplaced + 1} is not on the map yet: press "Place", then click the map.`, true);
+
+  // Online: link to this copy of the app. On the computer: link to the online app.
+  const appUrl = HOSTED ? new URL('./', location.href).href : PUBLIC_APP_URL;
+  const link = routeLink(appUrl, { ...route, name: route.name || 'Planned route' });
+  const qr = qrcode(0, 'L'); // size picked automatically; low error correction = fewer, bigger squares
+  qr.addData(link);
+  qr.make();
+  $('qr').innerHTML = qr.createSvgTag({ cellSize: 4, margin: 4, scalable: true });
+  $('route-link').value = link;
+  $('send-note').textContent = HOSTED
+    ? 'Each phone keeps the route until it opens another route link.'
+    : `This link opens the online copy of the app (${PUBLIC_APP_URL}). Phones using this computer get the route by pressing "Save route for the phones" instead.`;
+  $('send-panel').hidden = false;
+  $('send-panel').scrollIntoView({ behavior: 'smooth' });
+  say('');
+});
+$('copy-link').addEventListener('click', async () => {
+  try {
+    await navigator.clipboard.writeText($('route-link').value);
+    say('Link copied.');
+  } catch {
+    $('route-link').select();
+    say('Select the link and copy it (Ctrl+C).');
+  }
+});
+$('close-send').addEventListener('click', () => ($('send-panel').hidden = true));
+
+$('reset').addEventListener('click', () => {
+  if (!confirm('Throw away your changes and start again from the route saved in the app?')) return;
+  route = startingRoute();
+  placing = null;
+  changed();
+  const placed = route.points.filter((p) => p.lat != null);
+  if (placed.length) map.fitBounds(L.latLngBounds(placed.map((p) => [p.lat, p.lng])).pad(0.3), { maxZoom: 18 });
+  say('Back to the saved route.');
 });
 
 function say(text, isError = false) {
@@ -231,13 +295,29 @@ function newId() {
   return `point-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
 }
 
+// The route saved in the repository (data/route.json), else the example route.
+function startingRoute() {
+  return BUILT_IN_ROUTE ? structuredClone(BUILT_IN_ROUTE) : builtInRoute();
+}
+
 async function start() {
-  try {
-    const response = await fetch('api/route', { cache: 'no-store' });
-    const planned = response.ok ? await response.json() : null;
-    route = planned?.points?.length ? planned : builtInRoute();
-  } catch {
-    route = builtInRoute();
+  if (HOSTED) {
+    // Online copy: the route being planned in this browser, else the saved one.
+    let draft = null;
+    try {
+      draft = JSON.parse(localStorage.getItem(DRAFT_KEY));
+    } catch {
+      /* none */
+    }
+    route = draft?.points ? draft : startingRoute();
+  } else {
+    try {
+      const response = await fetch('api/route', { cache: 'no-store' });
+      const planned = response.ok ? await response.json() : null;
+      route = planned?.points?.length ? planned : builtInRoute();
+    } catch {
+      route = builtInRoute();
+    }
   }
   placing = route.points.findIndex((p) => p.lat == null);
   if (placing < 0) placing = null;
@@ -245,7 +325,7 @@ async function start() {
   drawList();
   const placed = route.points.filter((p) => p.lat != null);
   if (placed.length) map.fitBounds(L.latLngBounds(placed.map((p) => [p.lat, p.lng])).pad(0.3), { maxZoom: 18 });
-  loadReceived();
+  if (!HOSTED) loadReceived(); // phones only send data to the team's computer
 }
 
 start();

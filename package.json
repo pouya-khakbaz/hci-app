@@ -8,7 +8,9 @@
     "dev": "vite --port 5173",
     "phone": "vite --mode phone --host --port 5174",
     "build": "vite build",
-    "test": "vitest run"
+    "test": "vitest run",
+    "build:pages": "vite build --mode pages --base /hci-app/",
+    "preview:pages": "vite build --mode pages --base /hci-app/ && vite preview --mode pages --base /hci-app/ --port 5175"
   },
   "devDependencies": {
     "@vitejs/plugin-basic-ssl": "^2.3.0",
@@ -16,6 +18,7 @@
     "vitest": "^5.1.2"
   },
   "dependencies": {
-    "leaflet": "1.9.4"
+    "leaflet": "1.9.4",
+    "qrcode-generator": "1.4.4"
   }
 }

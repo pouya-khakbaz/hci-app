@@ -45,6 +45,8 @@ export function createCameraWorld(eyes) {
   // Compass. Our yaw is measured from wherever the phone happened to face when
   // the sensors started. compass heading = yaw + northOffset.
   let northOffset = null;
+  // Latest raw compass reading from the iPhone, for the live view's diagnostics.
+  let rawCompass = null; // { heading, accuracy }
 
   // Light level: the camera picture shrunk to 32 x 18 pixels, averaged.
   // Only the resulting number is kept; the picture is overwritten each time.
@@ -73,6 +75,10 @@ export function createCameraWorld(eyes) {
     const dir = cameraDirection(e.alpha, e.beta, e.gamma);
     raw.yaw = dir.yaw;
     raw.pitch = dir.pitch;
+
+    if (typeof e.webkitCompassHeading === 'number') {
+      rawCompass = { heading: e.webkitCompassHeading, accuracy: e.webkitCompassAccuracy };
+    }
 
     if (e.absolute) {
       // Android: alpha is already measured from north.
@@ -273,6 +279,17 @@ export function createCameraWorld(eyes) {
 
     // Compass: which way the camera faces (0 = north), or null if unknown.
     getCompassHeading: () => (northOffset == null ? null : wrap360(head.yaw + northOffset)),
+
+    // For the live view (D22): the iPhone's own compass reading, and which way
+    // we think the camera faces. If these disagree a lot, the compass is the
+    // reason the arrow points the wrong way.
+    compassInfo: () => ({
+      compassRaw: rawCompass ? Math.round(rawCompass.heading) : null,
+      compassAccuracy: rawCompass && rawCompass.accuracy >= 0 ? Math.round(rawCompass.accuracy) : null,
+      cameraFacing: northOffset == null ? null : Math.round(wrap360(head.yaw + northOffset)),
+      lookingUpDown: Math.round(head.pitch),
+      screenAngle: screen.orientation?.angle ?? window.orientation ?? null, // 90 or 270 when sideways
+    }),
 
     // Turn a compass bearing (e.g. towards a section) into our yaw, or null.
     compassToYaw: (bearing) => (northOffset == null ? null : wrap360(bearing - northOffset)),

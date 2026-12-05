@@ -1,118 +1,146 @@
 {
   "name": "Bus stop to the Parade",
-  "updated": "2026-12-05T16:13:55.357Z",
+  "updated": "2026-12-05T18:48:35.849Z",
   "points": [
     {
-      "id": "point-mxam3ff5-xope",
+      "id": "point-mxark3ew-xcl3",
       "name": "Survey point 1",
       "note": "",
-      "lat": 51.379817,
+      "lat": 51.37981,
       "lng": -2.328777
     },
     {
-      "id": "point-mxam3ill-sthq",
+      "id": "point-mxarkg3s-lh19",
       "name": "Survey point 2",
       "note": "",
-      "lat": 51.379604,
-      "lng": -2.327994
+      "lat": 51.379676,
+      "lng": -2.328817
     },
     {
-      "id": "point-mxam3jgw-qic1",
+      "id": "point-mxarkh47-lhx0",
       "name": "Survey point 3",
       "note": "",
-      "lat": 51.379529,
-      "lng": -2.327299
+      "lat": 51.379705,
+      "lng": -2.329155
     },
     {
-      "id": "point-mxam3km0-xgrt",
+      "id": "point-mxarkja7-zomn",
       "name": "Survey point 4",
       "note": "",
-      "lat": 51.379489,
-      "lng": -2.326487
+      "lat": 51.379737,
+      "lng": -2.329472
     },
     {
-      "id": "point-mxam3lqp-yt80",
+      "id": "point-mxarlg74-3vrr",
       "name": "Survey point 5",
       "note": "",
-      "lat": 51.379389,
-      "lng": -2.325607
+      "lat": 51.379681,
+      "lng": -2.329595
     },
     {
-      "id": "point-mxam3ouo-bnuj",
+      "id": "point-mxarlii8-2vjg",
       "name": "Survey point 6",
       "note": "",
-      "lat": 51.379322,
-      "lng": -2.324996
+      "lat": 51.37976,
+      "lng": -2.330469
     },
     {
-      "id": "point-mxam3pco-byjz",
+      "id": "point-mxarls6o-h461",
       "name": "Survey point 7",
       "note": "",
-      "lat": 51.379303,
-      "lng": -2.324899
+      "lat": 51.379765,
+      "lng": -2.330534
     },
     {
-      "id": "point-mxam3pux-1el8",
+      "id": "point-mxarltux-dg7s",
       "name": "Survey point 8",
       "note": "",
-      "lat": 51.37925,
-      "lng": -2.324798
+      "lat": 51.379598,
+      "lng": -2.330582
     },
     {
-      "id": "point-mxam3q9k-syu8",
+      "id": "point-mxarlv4g-74sa",
       "name": "Survey point 9",
       "note": "",
-      "lat": 51.379218,
-      "lng": -2.324792
+      "lat": 51.379471,
+      "lng": -2.330298
     },
     {
-      "id": "point-mxam3s2o-4hu5",
+      "id": "point-mxarlzi8-wc5o",
       "name": "Survey point 10",
       "note": "",
-      "lat": 51.379225,
-      "lng": -2.324731
+      "lat": 51.379363,
+      "lng": -2.330196
     },
     {
-      "id": "point-mxam3sgw-1gih",
+      "id": "point-mxarm1ao-0ho2",
       "name": "Survey point 11",
       "note": "",
-      "lat": 51.379235,
-      "lng": -2.324629
+      "lat": 51.379074,
+      "lng": -2.330212
     },
     {
-      "id": "point-mxam3sxc-d40m",
+      "id": "point-mxarm2qo-u177",
       "name": "Survey point 12",
       "note": "",
-      "lat": 51.37926,
-      "lng": -2.324543
+      "lat": 51.379106,
+      "lng": -2.330064
     },
     {
-      "id": "point-mxam3u80-03za",
+      "id": "point-mxarmaco-tvqq",
       "name": "Survey point 13",
       "note": "",
-      "lat": 51.379288,
-      "lng": -2.324476
+      "lat": 51.379059,
+      "lng": -2.329619
     },
     {
-      "id": "point-mxam3ult-nyzs",
+      "id": "point-mxarmgw9-305r",
       "name": "Survey point 14",
       "note": "",
-      "lat": 51.379295,
-      "lng": -2.324411
+      "lat": 51.379005,
+      "lng": -2.329123
     },
     {
-      "id": "point-mxam3vw1-zh9o",
+      "id": "point-mxarmjl4-hkfu",
       "name": "Survey point 15",
       "note": "",
-      "lat": 51.379305,
-      "lng": -2.324331
+      "lat": 51.379133,
+      "lng": -2.329013
     },
     {
-      "id": "point-mxam3wg1-v3s5",
+      "id": "point-mxarmlzc-wvn9",
       "name": "Survey point 16",
       "note": "",
-      "lat": 51.379218,
-      "lng": -2.324264
+      "lat": 51.379049,
+      "lng": -2.32819
+    },
+    {
+      "id": "point-mxarmvgo-upal",
+      "name": "Survey point 17",
+      "note": "",
+      "lat": 51.379313,
+      "lng": -2.328123
+    },
+    {
+      "id": "point-mxarmwe8-valo",
+      "name": "Survey point 18",
+      "note": "",
+      "lat": 51.379387,
+      "lng": -2.328015
+    },
+    {
+      "id": "point-mxarmx5k-mcmw",
+      "name": "Survey point 19",
+      "note": "",
+      "lat": 51.379561,
+      "lng": -2.32797
+    },
+    {
+      "id": "point-mxarmze9-g7hp",
+      "name": "Survey point 20",
+      "note": "",
+      "lat": 51.379666,
+      "lng": -2.328756
     }
   ]
 }

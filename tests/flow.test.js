@@ -17,13 +17,11 @@ beforeEach(() => {
   flow = createFlow(store);
 });
 
-// Go from the start to the survey view of the first section.
-function toFirstSurvey() {
+// Go from the start to walking the route (GUIDANCE), heading for the first point.
+function toRoute(focus = 'step-free') {
   send('NEXT'); // MISSION_MAP -> CHOOSE_FOCUS
-  send('SET_FOCUS:step-free'); // -> CHOOSE_MISSION
+  send(`SET_FOCUS:${focus}`); // -> CHOOSE_MISSION
   send('NEXT'); // -> GUIDANCE
-  send('NEXT'); // -> ARRIVAL
-  send('NEXT'); // -> SURVEY
 }
 
 describe('core path', () => {
@@ -31,15 +29,15 @@ describe('core path', () => {
     expect(flow.state).toBe('MISSION_MAP');
   });
 
-  it('goes from the map to the first survey view', () => {
-    toFirstSurvey();
-    expect(flow.state).toBe('SURVEY');
+  it('goes from the map to walking the route, heading for the first point', () => {
+    toRoute();
+    expect(flow.state).toBe('GUIDANCE');
     expect(flow.ctx.focusId).toBe('step-free');
     expect(flow.currentSection().id).toBe('bus-stop-crossing');
   });
 
   it('records a barrier end to end (HTA 4.1-4.6)', () => {
-    toFirstSurvey();
+    toRoute();
     send('REPORT');
     expect(flow.state).toBe('TARGETING');
     send('SELECT', HIT);
@@ -67,20 +65,43 @@ describe('core path', () => {
     });
   });
 
-  it('finishes the mission after the last section', () => {
-    toFirstSurvey();
-    send('NEXT'); // section 1 -> GUIDANCE for section 2
-    send('SKIP'); // skip section 2
-    send('SKIP'); // skip section 3
+  it('goes back to the route after submitting (D22)', () => {
+    toRoute();
+    send('REPORT');
+    send('SELECT', HIT);
+    send('CONFIRM');
+    send('NEXT');
+    send('NEXT');
+    send('CONFIRM');
+    send('NEXT'); // SUBMITTED -> GUIDANCE
+    expect(flow.state).toBe('GUIDANCE');
+  });
+
+  it('can end the mission at any time, and finishes at the end of the route', () => {
+    toRoute();
+    send('NEXT'); // "Next point" x 3: the route has 3 points
+    send('NEXT');
+    send('NEXT');
+    expect(flow.ctx.routeDone).toBe(true);
+    expect(flow.state).toBe('GUIDANCE'); // still there, to report anything visible
+    expect(send('NEXT')).toBe(false); // no more points
+    send('FINISH');
     expect(flow.state).toBe('SUMMARY');
     send('NEXT');
     expect(flow.state).toBe('MISSION_MAP');
+  });
+
+  it('"End mission" before the end of the route', () => {
+    toRoute();
+    send('FINISH');
+    expect(flow.state).toBe('SUMMARY');
+    expect(store.lastMissionRun()).toMatchObject({ passed: [], pointsInRoute: 3 });
   });
 });
 
 describe('correcting a recording (UR4)', () => {
   beforeEach(() => {
-    toFirstSurvey();
+    toRoute();
     send('REPORT');
     send('SELECT', HIT);
     send('CONFIRM');
@@ -103,9 +124,9 @@ describe('correcting a recording (UR4)', () => {
     expect(flow.state).toBe('PREVIEW');
   });
 
-  it('cancel discards the observation', () => {
+  it('cancel discards the observation and returns to the route', () => {
     send('CANCEL');
-    expect(flow.state).toBe('SURVEY');
+    expect(flow.state).toBe('GUIDANCE');
     expect(store.listObservations()).toHaveLength(0);
   });
 
@@ -118,7 +139,7 @@ describe('correcting a recording (UR4)', () => {
 
 describe('selecting a feature (UR3)', () => {
   beforeEach(() => {
-    toFirstSurvey();
+    toRoute();
     send('REPORT');
   });
 
@@ -137,16 +158,16 @@ describe('selecting a feature (UR3)', () => {
 
 describe('safety lock while moving (TR6)', () => {
   it('blocks Report barrier while walking', () => {
-    toFirstSurvey();
+    toRoute();
     send('MOVING');
     expect(send('REPORT')).toBe(false);
-    expect(flow.state).toBe('SURVEY');
+    expect(flow.state).toBe('GUIDANCE');
     send('STOPPED');
     expect(send('REPORT')).toBe(true);
   });
 
   it('freezes recording screens while walking, but Cancel still works', () => {
-    toFirstSurvey();
+    toRoute();
     send('REPORT');
     send('SELECT', HIT);
     send('CONFIRM');
@@ -155,41 +176,51 @@ describe('safety lock while moving (TR6)', () => {
     expect(send('NEXT')).toBe(false);
     expect(flow.state).toBe('CATEGORY');
     expect(send('CANCEL')).toBe(true);
-    expect(flow.state).toBe('SURVEY');
+    expect(flow.state).toBe('GUIDANCE');
   });
 });
 
-describe('coverage', () => {
-  it('marks a section as checked only when something was recorded there', () => {
-    toFirstSurvey();
+describe('walking the route (UR1, UR6, D22)', () => {
+  it('passing points moves the volunteer on and counts them as checked', () => {
+    toRoute();
+    expect(send('PASSED:2')).toBe(true); // walked past points 1 and 2
+    expect(flow.ctx.sectionIndex).toBe(2);
+    expect(flow.ctx.passed).toEqual(['bus-stop-crossing', 'stone-wall-path']);
+    expect(flow.currentSection().id).toBe('lift-entrance');
+    const checked = store.allSections().filter((s) => s.checked).map((s) => s.id);
+    expect(checked).toEqual(expect.arrayContaining(['bus-stop-crossing', 'stone-wall-path']));
+  });
+
+  it('never moves backwards', () => {
+    toRoute();
+    send('PASSED:2');
+    expect(send('PASSED:1')).toBe(false);
+    expect(flow.ctx.sectionIndex).toBe(2);
+  });
+
+  it('keeps counting points while a barrier is being recorded', () => {
+    toRoute();
     send('REPORT');
     send('SELECT', HIT);
     send('CONFIRM');
-    send('NEXT');
-    send('NEXT');
+    expect(send('PASSED:1')).toBe(true);
+    expect(flow.state).toBe('CATEGORY'); // the recording is not interrupted
+    expect(flow.ctx.sectionIndex).toBe(1);
+  });
+
+  it('PASSED is ignored outside a mission', () => {
+    expect(send('PASSED:1')).toBe(false);
+    expect(flow.state).toBe('MISSION_MAP');
+  });
+
+  it('an observation is filed under the nearest route point when the GPS knows it', () => {
+    toRoute();
+    send('REPORT');
+    send('SELECT', { ...HIT, nearPointId: 'lift-entrance' });
     send('CONFIRM');
-    send('NEXT'); // SUBMITTED -> SURVEY
-    send('NEXT'); // leave section 1
-    expect(flow.ctx.surveyed).toEqual(['bus-stop-crossing']);
-    send('SKIP');
-    expect(flow.ctx.skipped).toEqual(['stone-wall-path']);
-  });
-});
-
-describe('GPS arrival (UR1)', () => {
-  it('ARRIVED moves from guidance to the arrival prompt', () => {
-    send('NEXT');
-    send('SET_FOCUS:step-free');
-    send('NEXT');
-    expect(flow.state).toBe('GUIDANCE');
-    send('ARRIVED');
-    expect(flow.state).toBe('ARRIVAL');
-  });
-
-  it('ARRIVED is ignored outside guidance', () => {
-    toFirstSurvey();
-    expect(send('ARRIVED')).toBe(false);
-    expect(flow.state).toBe('SURVEY');
+    expect(flow.ctx.draft.sectionId).toBe('lift-entrance');
+    expect(flow.ctx.draft.category).toBe('obstruction'); // that point's suggestion (the error path still works)
+    expect(flow.ctx.draft.routeIndex).toBe(0);
   });
 
   it('saved section positions are used and kept', () => {
@@ -201,11 +232,7 @@ describe('GPS arrival (UR1)', () => {
 
 describe('light level (Lighting focus)', () => {
   function toLightingTarget() {
-    send('NEXT');
-    send('SET_FOCUS:lighting');
-    send('NEXT');
-    send('NEXT');
-    send('NEXT');
+    toRoute('lighting');
     send('REPORT');
   }
 
@@ -226,7 +253,7 @@ describe('light level (Lighting focus)', () => {
   });
 
   it('light is only stored for lighting observations', () => {
-    toFirstSurvey(); // step-free
+    toRoute(); // step-free
     send('REPORT');
     send('SELECT', { ...HIT, light: 0.08 });
     send('CONFIRM');
@@ -235,6 +262,11 @@ describe('light level (Lighting focus)', () => {
 });
 
 describe('frame button actions (D6)', () => {
+  it('press reports a barrier while walking, and finishes at the end of the route', () => {
+    expect(frameActions('GUIDANCE', { routeDone: false }).press).toBe('REPORT');
+    expect(frameActions('GUIDANCE', { routeDone: true }).press).toBe('FINISH');
+  });
+
   it('press confirms once a target is chosen', () => {
     expect(frameActions('TARGETING', { candidate: null }).press).toBe('SELECT');
     expect(frameActions('TARGETING', { candidate: { yaw: 0, pitch: 0 } }).press).toBe('CONFIRM');
@@ -244,8 +276,8 @@ describe('frame button actions (D6)', () => {
     // Walk the core path using only frame-button presses (plus focus choice).
     send(frameActions(flow.state, flow.ctx).press); // map
     send('SET_FOCUS:lighting');
-    for (const _ of [1, 2, 3]) send(frameActions(flow.state, flow.ctx).press); // mission, guidance, arrival
-    expect(flow.state).toBe('SURVEY');
+    send(frameActions(flow.state, flow.ctx).press); // mission
+    expect(flow.state).toBe('GUIDANCE');
     send(frameActions(flow.state, flow.ctx).press, HIT); // REPORT
     send(frameActions(flow.state, flow.ctx).press, HIT); // SELECT
     send(frameActions(flow.state, flow.ctx).press); // CONFIRM

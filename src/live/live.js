@@ -7,6 +7,7 @@
 
 import '../hud/hud.css';
 import './live.css';
+import { HOSTED } from '../config.js';
 
 const $ = (id) => document.getElementById(id);
 const appEl = $('app');
@@ -21,7 +22,9 @@ let shown = null; // deviceId being shown
 let pinned = false; // true once the viewer picks a phone from the list
 
 // ---- receive -------------------------------------------------------------------------
-const events = new EventSource('api/live/stream');
+// The online copy (D23) has no research computer, so there is nothing to watch.
+const events = HOSTED ? { onmessage: null, onerror: null } : new EventSource('api/live/stream');
+if (HOSTED) $('live-status').textContent = "The live view only works on the research team's computer (http://localhost:5173/live.html).";
 events.onmessage = (e) => {
   const screen = JSON.parse(e.data);
   screen.receivedAt = Date.now();
@@ -59,6 +62,36 @@ function draw(screen) {
   appEl.style.height = `${screen.height}px`;
   fit();
   showStatus();
+  showDiagnostics(screen.diagnostics);
+}
+
+// GPS and compass numbers from the phone (D22), to find out why guidance
+// goes wrong on a walk. To check the compass: stand facing a direction you
+// know (e.g. along a straight path on the map) and compare "camera faces".
+const COMPASS_WORDS = ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'];
+const compassWord = (deg) => COMPASS_WORDS[Math.round(deg / 45) % 8];
+function showDiagnostics(d) {
+  const el = $('live-diag');
+  el.hidden = !d;
+  if (!d) return;
+  const parts = [];
+  parts.push(
+    d.gpsAccuracy != null
+      ? `GPS accurate to ${d.gpsAccuracy} m (reading ${d.gpsAgeSeconds} s old)`
+      : `GPS: ${d.gpsError ?? 'no position yet'}`,
+  );
+  if (d.cameraFacing != null) parts.push(`camera faces ${d.cameraFacing}° (${compassWord(d.cameraFacing)})`);
+  else parts.push('compass: not known yet');
+  if (d.compassRaw != null) {
+    parts.push(`iPhone compass ${d.compassRaw}°` + (d.compassAccuracy != null ? ` ±${d.compassAccuracy}°` : ''));
+  }
+  if (d.screenAngle != null) parts.push(`screen turned ${d.screenAngle}°`);
+  if (d.lookingUpDown != null) parts.push(`looking ${d.lookingUpDown >= 0 ? 'up' : 'down'} ${Math.abs(d.lookingUpDown)}°`);
+  if (d.point) parts.push(`next point ${d.point}`);
+  if (d.distance != null) parts.push(`${d.distance} m away, direction ${d.bearing}° (${compassWord(d.bearing)})`);
+  if (d.turn != null) parts.push(`turn ${d.turn > 0 ? 'right' : 'left'} ${Math.abs(d.turn)}°`);
+  if (d.offRoute != null) parts.push(`${d.offRoute} m from the route`);
+  el.textContent = parts.join(' · ');
 }
 
 function fit() {

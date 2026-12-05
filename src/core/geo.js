@@ -47,12 +47,6 @@ export function practiceRoute(start, startHeading, sections) {
   return positions;
 }
 
-// How close counts as "arrived". GPS on a phone is usually accurate to
-// 5-15 metres, so the circle grows a little when the fix is poor (up to 25 m).
-export function arrivalRadius(accuracy) {
-  return Math.min(Math.max(12, accuracy ?? 12), 25);
-}
-
 // Distances written in full, rounded so they don't flicker (CLAUDE.md Section 7).
 export function formatMetres(m) {
   if (m < 20) return `${Math.max(1, Math.round(m))} metres`;

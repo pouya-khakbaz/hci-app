@@ -63,7 +63,7 @@ describe('data for the research team', () => {
     const store = createStore({ focuses, sectionsData, storage: null, now: () => 1000 });
     store.addObservation({ sectionId: 'lift-entrance', category: 'obstruction' });
     store.markSectionChecked('lift-entrance');
-    store.recordMissionRun({ missionId: 'm', surveyed: ['lift-entrance'], skipped: [], observationIds: [] });
+    store.recordMissionRun({ missionId: 'm', passed: ['lift-entrance'], pointsInRoute: 1, observationIds: [] });
     const snap = store.snapshot();
     expect(Object.keys(snap).sort()).toEqual(['checkedSections', 'missionRuns', 'observations']);
     expect(snap.observations).toHaveLength(1);

@@ -206,3 +206,32 @@ button.small {
   font: 700 13px/22px var(--font);
   text-align: center;
 }
+
+/* Online copy (D23): hide what only works on the team's computer, and the other way round. */
+body.hosted .computer-only,
+body:not(.hosted) .hosted-only {
+  display: none !important;
+}
+
+/* Send to phone: QR code and link (D23). */
+.send-panel {
+  margin-top: 16px;
+  padding: 12px;
+  border: 1px solid #ccd;
+  border-radius: 8px;
+  background: #fff;
+}
+.send-panel h2 {
+  margin-top: 0;
+}
+.qr svg {
+  display: block;
+  width: 100%;
+  max-width: 320px;
+  height: auto;
+  margin: 8px auto;
+}
+.route-link {
+  width: 100%;
+  font: 12px monospace;
+}

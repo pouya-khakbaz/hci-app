@@ -472,6 +472,26 @@ body {
   color: var(--text-muted);
 }
 
+/* On track / off the route (D22): guidance colour when fine, warning colour when off. */
+.track {
+  display: flex;
+  align-items: center;
+  gap: 0.4em;
+  margin: 0.2em 0;
+  font-weight: 600;
+}
+.track .icon {
+  width: 1.1em;
+  height: 1.1em;
+}
+.track.ok,
+.track.start {
+  color: var(--c-guide);
+}
+.track.off {
+  color: var(--c-warn);
+}
+
 /* Light bar (Lighting focus): right edge, below the top-right card,
    above the bottom-right buttons, never in the centre (UR2). */
 .light-meter {
@@ -540,18 +560,6 @@ body {
   color: var(--c-warn);
 }
 
-/* Survey checklist */
-.checklist ul {
-  margin: 0.4em 0 0;
-  padding-left: 1.1em;
-  font-size: 0.85em;
-}
-.checklist li {
-  margin: 0.15em 0;
-}
-.recorded {
-  color: var(--c-feature);
-}
 
 /* ---- buttons ------------------------------------------------------------------ */
 

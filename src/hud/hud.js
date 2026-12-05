@@ -49,8 +49,7 @@ export function createHud(eyes) {
 
 // The light bar (Lighting focus): a vertical bar on the right edge, outside
 // the centre of the view (UR2). Marks show where "Dark" and "Dim" begin.
-// (Not on ARRIVAL: its card sits where the bar would be, and it is a short stop.)
-const LIGHT_STATES = new Set(['GUIDANCE', 'SURVEY', 'TARGETING']);
+const LIGHT_STATES = new Set(['GUIDANCE', 'TARGETING']);
 function lightMeter() {
   return `
     <div class="light-meter" style="--dark:${LIGHT_BANDS.dark};--dim:${LIGHT_BANDS.dim}" aria-label="Light level from the camera">
@@ -91,6 +90,7 @@ const tray = (buttons) =>
 
 // One line saying whether the data reached the research team's computer (D14).
 function sentLine(sent, since = 0) {
+  if (sent?.phoneOnly) return `<p class="muted row">${icon('check')} Saved on this phone</p>`; // online copy (D23)
   if (sent?.at && sent.at >= since) return `<p class="muted row">${icon('check')} Sent to the research team</p>`;
   return `<p class="muted row">${icon('sync')} Saved on this phone, will send when connected</p>`;
 }
@@ -112,7 +112,7 @@ function hintChips(flow) {
 // world are looked at directly; screens with corner panels have the
 // look-down options menu instead (D13).
 const DWELL_STATES = new Set(['MISSION_MAP', 'CHOOSE_FOCUS', 'CHOOSE_MISSION', 'CATEGORY', 'DETAILS', 'PREVIEW', 'SUBMITTED', 'SUMMARY']);
-const TRAY_STATES = new Set(['GUIDANCE', 'ARRIVAL', 'SURVEY']);
+const TRAY_STATES = new Set(['GUIDANCE']);
 function dwellHint(flow) {
   if (flow.state === 'TARGETING') {
     return flow.ctx.candidate ? '<b>Look</b> at an answer and wait' : '<b>Hold still</b> 2 seconds to select';
@@ -220,86 +220,93 @@ function renderState(flow, store, anchor, nav, gps, sent) {
       break;
     }
 
-    // 2.1-2.2 Follow AR cues (UR1, UR2)
+    // 2-3 Walk the route and look for barriers (UR1, UR2; D22). The survey
+    // points keep you on track; report a barrier wherever you find one.
     case 'GUIDANCE': {
-      const guidanceOptions = tray(
-        button('NEXT', "I'm here", 'primary') +
+      const total = mission.sectionIds.length;
+      const done = ctx.routeDone;
+      const report = button('REPORT', 'Report barrier', 'record');
+      const options = tray(
+        (done ? button('FINISH', 'Finish mission', 'primary') + report : report) +
           button('TOGGLE_OVERLAYS', ctx.overlaysHidden ? 'Show guidance' : 'Hide guidance') +
-          button('SKIP', 'Skip section'),
+          (done ? '' : button('NEXT', 'Next point') + button('FINISH', 'End mission')),
       );
+      // Handheld: the same options as buttons in the corner (tap them).
+      const corner = `<div class="corner bottom-right stack handheld-only">
+          ${done ? '' : button('NEXT', 'Next point')}
+          ${button('FINISH', done ? 'Finish mission' : 'End mission', done ? 'primary' : '')}
+          ${report}
+        </div>`;
       if (ctx.overlaysHidden) {
-        body = `<div class="corner top-left small-note">Guidance hidden</div>${guidanceOptions}`;
+        body = `<div class="corner top-left small-note">Guidance hidden</div>${corner}${options}`;
         break;
       }
+      if (done) {
+        body = `
+          <section class="panel corner top-left guide-card">
+            <div class="guide-icon">${icon('check')}</div>
+            <div>
+              <h2>End of the route</h2>
+              <p>You passed all ${total} survey points.</p>
+              <p class="muted">Report anything you can see from here, then finish the mission.</p>
+            </div>
+          </section>${corner}${options}`;
+        break;
+      }
+
       // Which way to go: from the GPS + compass when we have them,
       // otherwise the demo turn written in sections.json.
       const turn = nav?.mode === 'gps' ? nav.turn : nav?.mode === 'demo' ? section.demoBearing : null;
       const dir = turn == null ? 'pin' : turn < -20 ? 'left' : turn > 20 ? 'right' : 'ahead';
-      const title =
-        nav?.mode !== 'gps'
-          ? section.instruction
-          : turn == null
-            ? `Head to ${section.name}`
-            : Math.abs(turn) > 135
-              ? 'Turn around'
-              : { left: 'Turn left', right: 'Turn right', ahead: 'Go straight ahead' }[dir];
-      // Distance: live from the GPS, or the demo value when the section has no position yet.
+      const turnText =
+        turn == null
+          ? `Head to ${section.name}`
+          : Math.abs(turn) > 135
+            ? 'Turn around'
+            : { left: 'Turn left', right: 'Turn right', ahead: 'Go straight ahead' }[dir];
+      let title = turnText;
+      let track = '';
       let distance;
       let status;
       if (nav?.mode === 'gps') {
+        // On track, or how far off the route (UR1, D22).
+        if (nav.toStart) {
+          title = turn == null ? `Head to the start` : turnText;
+          track = `<p class="track start">${icon('pin')} Go to the start of the route</p>`;
+        } else if (nav.onTrack) {
+          track = `<p class="track ok">${icon('check')} On track</p>`;
+        } else {
+          title = turn == null ? 'Off the route' : `Off the route: ${turnText.toLowerCase()}`;
+          track = `<p class="track off">${icon('warning')} ${formatMetres(nav.offRoute)} from the route</p>`;
+        }
         distance = `${esc(section.name)} in ${formatMetres(nav.distance)}`;
         status =
           `GPS, accurate to ${formatMetres(nav.accuracy)}` +
+          (nav.accuracy > 30 ? ' (weak: points are not ticked off until it improves)' : '') +
           (nav.compass ? '' : ' · no compass yet') +
-          (nav.source === 'practice' ? ' · practice route laid out around you' : '');
+          (nav.practice ? ' · practice route laid out around you' : '');
       } else if (nav?.mode === 'waiting') {
+        title = section.instruction ?? `Head to ${section.name}`;
         distance = `Finding your position…`;
-        status = 'Waiting for GPS. Press the button if you are already there.';
+        status = 'Waiting for GPS. Use "Next point" if you are already past it.';
       } else {
+        title = section.instruction ?? `Head to ${section.name}`;
         distance = `${esc(section.name)} in ${section.demoDistance} metres`;
-        status = `Demo mode: ${nav?.error ?? 'no GPS'}`;
+        status = `Demo mode: ${nav?.error ?? 'no GPS'}. Use "Next point" as you pass each one.`;
       }
       body = `
         <section class="panel corner top-left guide-card">
           <div class="guide-icon">${icon(dir)}</div>
           <div>
             <h2>${esc(title)}</h2>
-            <p>${esc(section.detail)}</p>
+            ${track}
             <p class="distance">${distance}</p>
+            <p class="muted">Look out for: ${esc(focus.subtitle.toLowerCase())}</p>
             <p class="nav-status">${esc(status)}</p>
           </div>
         </section>
-        <div class="corner top-right small-note">Section ${ctx.sectionIndex + 1} of ${mission.sectionIds.length}</div>
-        ${guidanceOptions}`;
-      break;
-    }
-
-    // 2.3 Stop at prompt ("Survey point", never "detected": D4)
-    case 'ARRIVAL':
-      body = `
-        <section class="panel corner top-right arrival-card">
-          <div class="row">${icon('info')}<h2>Survey point: ${esc(section.name)}</h2></div>
-          <p>Stop here to survey this section.</p>
-          <div class="row end handheld-only">${button('SKIP', 'Skip')}${button('NEXT', 'Start survey', 'primary')}</div>
-        </section>
-        ${tray(button('NEXT', 'Start survey', 'primary') + button('SKIP', 'Skip section'))}`;
-      break;
-
-    // 3.1 Scan section; Report barrier control on the main survey view
-    case 'SURVEY': {
-      const count = store.listObservations().filter((o) => ctx.observationIds.includes(o.id) && o.sectionId === section.id).length;
-      body = `
-        <section class="panel side left checklist">
-          <h2>${esc(section.name)}</h2>
-          <p class="muted">${esc(focus.label)}: look for</p>
-          <ul>${focus.checklist.map((c) => `<li>${esc(c)}</li>`).join('')}</ul>
-          ${count ? `<p class="recorded">${icon('check')} ${count} recorded here</p>` : ''}
-        </section>
-        <div class="corner bottom-right stack handheld-only">
-          ${button('NEXT', 'Next section')}
-          ${button('REPORT', 'Report barrier', 'record')}
-        </div>
-        ${tray(button('REPORT', 'Report barrier', 'record') + button('NEXT', 'Next section'))}`;
+        <div class="corner top-right small-note">Point ${ctx.sectionIndex + 1} of ${total}</div>
+        ${corner}${options}`;
       break;
     }
 
@@ -361,7 +368,7 @@ function renderState(flow, store, anchor, nav, gps, sent) {
          <dl class="preview">
            <dt>Barrier</dt><dd>${esc(category)}</dd><dd>${button('EDIT:category', 'Change', 'small')}</dd>
            <dt>Details</dt><dd>${esc(severity)}${d.unsure ? ', not sure' : ''}</dd><dd>${button('EDIT:details', 'Change', 'small')}</dd>
-           <dt>Location</dt><dd>${icon('pin')} The feature you selected at ${esc(section.name)}${d.position ? ' (GPS saved)' : ''}</dd><dd></dd>
+           <dt>Location</dt><dd>${icon('pin')} The feature you selected, near ${esc(store.getSection(d.sectionId)?.name ?? section.name)}${d.position ? ' (GPS saved)' : ''}</dd><dd></dd>
            ${d.lightLevel != null ? `<dt>Light</dt><dd>${describeLight(d.lightLevel)}, ${Math.round(d.lightLevel * 100)}% (camera reading)</dd><dd></dd>` : ''}
            <dt>Photo</dt><dd class="muted">Added in a later version</dd><dd></dd>
          </dl>
@@ -376,7 +383,7 @@ function renderState(flow, store, anchor, nav, gps, sent) {
         anchor,
         `<div class="row">${icon('check')}<h2>Observation saved – awaiting review</h2></div>
          ${sentLine(sent, store.listObservations().at(-1)?.time ?? 0)}
-         <footer>${button('NEXT', 'Continue survey', 'primary')}</footer>`,
+         <footer>${button('NEXT', 'Back to the route', 'primary')}</footer>`,
         'narrow',
       );
       break;
@@ -387,11 +394,10 @@ function renderState(flow, store, anchor, nav, gps, sent) {
         anchor,
         `<h2>Mission complete</h2>
          <ul class="stats">
-           <li><strong>${ctx.surveyed.length}</strong> of ${mission.sectionIds.length} sections surveyed</li>
-           <li><strong>${ctx.observationIds.length}</strong> observations made</li>
-           <li><strong>${ctx.skipped.length}</strong> sections skipped</li>
+           <li><strong>${ctx.passed.length}</strong> of ${mission.sectionIds.length} survey points passed</li>
+           <li><strong>${ctx.observationIds.length}</strong> barriers reported</li>
          </ul>
-         <p class="muted">Each observation is checked by an independent reviewer before researchers use it to study access on campus.</p>
+         <p class="muted">Points you passed without reporting anything count as "checked, no barrier found". Each observation is checked by an independent reviewer before researchers use it to study access on campus.</p>
          ${sentLine(sent, store.lastMissionRun()?.finishedAt ?? 0)}
          <footer>${button('NEXT', 'Finish', 'primary')}</footer>`,
         'narrow',

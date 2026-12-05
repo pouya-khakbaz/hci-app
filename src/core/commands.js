@@ -26,7 +26,8 @@ export const COMMANDS = [
   'TOGGLE_UNSURE',
   'STILL_THERE', // past records - phase 5
   'CLEARED', // past records - phase 5
-  'ARRIVED', // from the GPS input: close enough to the next section (UR1)
+  'PASSED', // + ":<index>" from the GPS: walked past route points up to <index> (UR1, D22)
+  'FINISH', // end the mission and see the summary (HTA 5)
   'MOVING', // from the motion input (TR6)
   'STOPPED',
 ];

@@ -4,6 +4,48 @@ One entry per working session: what was built, what works, what is next, questio
 
 ---
 
+## 5 Dec 2026 – Session 2 (continued): online copy on GitHub Pages
+
+**Built (D23)**
+- The app, planner and live view page are published on GitHub Pages (`https://pouya-khakbaz.github.io/hci-app/`) by `.github/workflows/pages.yml` on every push to `main`, after the tests pass.
+- The online copy keeps observations on the phone and has no live view. The planner can't save there; **Send to phone** shows a QR code and a link with the route inside. The phone remembers the route from the link.
+- The route in `data/route.json` is built into the app as the default.
+- The planner on the computer also has Send to phone (its link opens the online copy).
+- New `src/core/routeLink.js` with 5 tests (73 in total pass). Try the online copy locally with the `streetsmart-online-copy` preview (build first with `npm run build:pages`).
+
+**Works (local preview of the online build):** the planner loaded the built-in 20-point route, made a link (627 characters) and QR code; opening the link started the app with the edited route ("Test walk", 19 points); after a reload the phone still had it; no requests went to the computer.
+
+**Needs the project lead on GitHub (once):** make the repository public (Settings → General → Danger Zone → Change visibility), then Settings → Pages → Source: **GitHub Actions**. Then re-run the "Publish to GitHub Pages" workflow on the Actions tab (or push again).
+
+**Not yet checked:** the published site itself, and scanning the QR code from a laptop screen with the iPhone.
+
+**Questions for the design conversation**
+- The report's ethics and privacy text can now describe two set-ups: the online copy (nothing leaves the phone) and evaluation sessions on the research computer (D14, D16, D17).
+
+---
+
+## 5 Dec 2026 – Session 2 (continued): walk the route, report anywhere
+
+**Problem (from the first walk):** GPS directions didn't work well. The 20 planned points are mostly 10–25 metres apart and the iPhone's GPS was off by 5–39 metres, so "arrived" fired at the wrong moments, and each arrival stopped the guidance and opened the survey screens.
+
+**Built (D22)**
+- Survey points are now checkpoints: the arrow points to the next one and moves on by itself as you walk past. The card says "On track" or "Off the route" with the distance.
+- "Report barrier" works anywhere along the route; after submitting you are back on the route. The Arrival and Survey screens are gone. "Next point" and "End mission" are in the options menu.
+- Points passed count as "checked, no barrier found"; observations are filed under the nearest point with their GPS position.
+- The live view (`http://localhost:5173/live.html`) shows the phone's GPS accuracy, compass reading, which way the camera faces and the distance to the next point, to find out on the next walk whether the GPS or the compass is the problem.
+- New `src/core/tracking.js` with 13 tests; 68 tests in total pass; the app builds.
+
+**Works (desktop preview, simulated GPS walk along the planned 20-point route):** points ticked off in order with the GPS wobbling 4 metres either side; standing 40 metres off the route showed "Off the route, 25 metres from the route"; a barrier reported near point 11 was filed under point 11 and the app returned to the route; the live view showed the GPS line.
+
+**Not yet checked on the iPhone:** the whole thing outdoors, and whether the compass points the right way when the phone is sideways in the viewer. To check the compass: stand facing a direction you know (e.g. along a straight path), open the live view on the computer, and compare "camera faces …".
+
+**Next:** walk the route with the live view open; tell Claude what the GPS and compass line says if the arrow is wrong.
+
+**Questions for the design conversation**
+- D22 merges HTA steps 2 and 3 into "walk the route and record barriers as you find them"; the `ARRIVAL`, `SURVEY` and `MARK_CLEAR` states are gone (passing a point = checked, no barrier). The HTA figure and Section 7 table in the report need updating.
+
+---
+
 ## 5 Dec 2026 – Session 2 (continued): head pointer everywhere, data back to the team, route planner
 
 **Built**

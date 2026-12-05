@@ -9,12 +9,16 @@
 // What is sent: categories, severity, "not sure", direction looked, GPS
 // position of the observation, light reading, times, a random phone id.
 // Never: names, photos, camera pictures or sound (CLAUDE.md Section 11).
+//
+// enabled: false in the online copy on GitHub Pages (D23), which has no
+// research computer: then nothing is ever sent and the data stays on the phone.
 
 const DEVICE_KEY = 'streetsmart:device';
 const RETRY_MS = 30000;
 
-export function createSync({ store, storage, url = 'api/sync', onStatus = () => {} }) {
+export function createSync({ store, storage, url = 'api/sync', enabled = true, onStatus = () => {} }) {
   const deviceId = getDeviceId(storage);
+  if (!enabled) return { status: () => ({ at: null, error: null, deviceId, phoneOnly: true }), start: () => {} };
   let sentAt = null; // when the server last confirmed it has everything
   let error = null;
   let dirty = true; // something changed since the last successful send

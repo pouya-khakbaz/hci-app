@@ -4,15 +4,42 @@
     {
       "name": "streetsmart",
       "runtimeExecutable": "C:\\Program Files\\nodejs\\node.exe",
-      "runtimeArgs": ["node_modules/vite/bin/vite.js", "--port", "5173"],
+      "runtimeArgs": [
+        "node_modules/vite/bin/vite.js",
+        "--port",
+        "5173"
+      ],
       "port": 5173
     },
     {
       "name": "streetsmart-phone",
       "runtimeExecutable": "C:\\Program Files\\nodejs\\node.exe",
-      "runtimeArgs": ["node_modules/vite/bin/vite.js", "--mode", "phone", "--host", "--port", "5174"],
+      "runtimeArgs": [
+        "node_modules/vite/bin/vite.js",
+        "--mode",
+        "phone",
+        "--host",
+        "--port",
+        "5174"
+      ],
       "port": 5174,
       "url": "https://localhost:5174"
+    },
+    {
+      "name": "streetsmart-online-copy",
+      "runtimeExecutable": "C:\\Program Files\\nodejs\\node.exe",
+      "runtimeArgs": [
+        "node_modules/vite/bin/vite.js",
+        "preview",
+        "--mode",
+        "pages",
+        "--base",
+        "/hci-app/",
+        "--port",
+        "5175"
+      ],
+      "port": 5175,
+      "url": "http://localhost:5175"
     }
   ]
 }

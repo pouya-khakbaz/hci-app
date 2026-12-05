@@ -7,18 +7,26 @@
   </head>
   <body>
     <!--
-      Route planner for the research team (decision D15). Runs on the team's
-      computer, not on the phone. Plan the survey route on a map; phones
-      loaded from this computer follow it. Also shows the data phones have
-      sent back (D14).
+      Route planner for the research team (decision D15). Plan the survey
+      route on a map. On the team's computer, "Save" gives the route to phones
+      loaded from this computer, and the data phones send back is shown (D14).
+      On GitHub Pages (D23) there is nothing to save to, so "Send to phone"
+      puts the route in a link and a QR code instead. Elements marked
+      computer-only or hosted-only are hidden in the other copy.
     -->
     <div class="planner">
       <aside class="sidebar">
         <h1>StreetSmart route planner</h1>
-        <p class="links"><a href="live.html" target="_blank">Open the live view</a> (watch a phone's screen)</p>
-        <p class="help">
+        <p class="links computer-only"><a href="live.html" target="_blank">Open the live view</a> (watch a phone's screen)</p>
+        <p class="help computer-only">
           <b>Click the map</b> to add a survey point at the end of the route. Drag a point to move it.
-          Then press <b>Save route for the phones</b>. Phones pick up the route next time the app is opened.
+          Then press <b>Save route for the phones</b>. Phones loaded from this computer pick up the route next time
+          the app is opened. <b>Send to phone</b> makes a link for phones using the online copy of the app.
+        </p>
+        <p class="help hosted-only">
+          <b>Click the map</b> to add a survey point at the end of the route. Drag a point to move it.
+          Then press <b>Send to phone</b> and scan the QR code with the iPhone camera (or send yourself the link).
+          The phone keeps the route until it opens another route link. Your changes are kept in this browser.
         </p>
 
         <label class="field">Route name <input id="route-name" maxlength="80" /></label>
@@ -27,12 +35,26 @@
         <p id="totals" class="totals"></p>
 
         <div class="actions">
-          <button id="save" class="primary">Save route for the phones</button>
-          <button id="remove">Remove planned route</button>
+          <button id="save" class="primary computer-only">Save route for the phones</button>
+          <button id="send">Send to phone</button>
+          <button id="remove" class="computer-only">Remove planned route</button>
+          <button id="reset" class="hosted-only">Start again from the saved route</button>
         </div>
         <p id="message" class="message" role="status"></p>
 
-        <section class="received">
+        <section id="send-panel" class="send-panel" hidden>
+          <h2>Send this route to a phone</h2>
+          <p class="help">Scan with the iPhone camera, or copy the link and send it to yourself. Opening it starts StreetSmart with this route.</p>
+          <div id="qr" class="qr"></div>
+          <input id="route-link" class="route-link" readonly aria-label="Route link" />
+          <div class="actions">
+            <button id="copy-link">Copy link</button>
+            <button id="close-send">Close</button>
+          </div>
+          <p id="send-note" class="help"></p>
+        </section>
+
+        <section class="received computer-only">
           <h2>Data sent by phones</h2>
           <p id="received-summary" class="help">Loading…</p>
           <ul id="received-list" class="received-list"></ul>

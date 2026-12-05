@@ -66,3 +66,11 @@ body.live-page {
   font-size: 13px;
   color: #aaa;
 }
+
+/* GPS and compass numbers from the phone (D22). */
+.live-diag {
+  margin: 8px 16px 0;
+  font-size: 14px;
+  color: #cfd8dc;
+  font-variant-numeric: tabular-nums;
+}

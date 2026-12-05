@@ -16,7 +16,9 @@ const EVERY_MS = 150; // at most about 6 copies a second
 const CAMERA_EVERY_MS = 330; // about 3 camera pictures a second
 const CAMERA_WIDTH = 320; // small: enough to see the scene, not to read faces in detail
 
-export function startLiveView({ eyes, mode, deviceId, getState, shareCamera = false, url = 'api/live' }) {
+// getDiagnostics (D22): GPS accuracy, compass readings and route numbers,
+// shown under the picture so a facilitator can see why guidance goes wrong.
+export function startLiveView({ eyes, mode, deviceId, getState, getDiagnostics = () => null, shareCamera = false, url = 'api/live' }) {
   let lastSent = '';
   let lastSentAt = 0;
   let lastCameraAt = 0;
@@ -58,6 +60,7 @@ export function startLiveView({ eyes, mode, deviceId, getState, shareCamera = fa
       hud: eye.hud.innerHTML,
       world: eye.world.innerHTML, // markers, pins and arrow (no camera: the video is a separate layer)
       ring: eye.ring.hidden ? 0 : Number(eye.ring.style.getPropertyValue('--progress')) || 0,
+      diagnostics: getDiagnostics(),
     };
     const body = JSON.stringify(screen);
     const cameraDue = shareCamera && Date.now() - lastCameraAt >= CAMERA_EVERY_MS;

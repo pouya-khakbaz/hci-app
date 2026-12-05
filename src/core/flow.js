@@ -5,15 +5,21 @@
 // Pure JavaScript: no DOM, no Three.js. The HUD reads `state` and `ctx` to
 // draw the screen; tests in tests/flow.test.js drive it with commands.
 //
-// Built so far (phase 2): the core path
-//   MISSION_MAP -> CHOOSE_FOCUS -> CHOOSE_MISSION -> GUIDANCE -> ARRIVAL ->
-//   SURVEY -> TARGETING -> CATEGORY -> DETAILS -> PREVIEW -> SUBMITTED -> SUMMARY
-// Still to come (phase 5): GUIDE, MARK_CLEAR, PHOTO, REVIEW_STATUS, MOVING_LOCK screen.
+// The core path (changed 5 Dec, decision D22):
+//   MISSION_MAP -> CHOOSE_FOCUS -> CHOOSE_MISSION -> GUIDANCE (walk the route)
+//   GUIDANCE -> TARGETING -> CATEGORY -> DETAILS -> PREVIEW -> SUBMITTED -> GUIDANCE
+//   GUIDANCE (end of the route, or "End mission") -> SUMMARY
+// The survey points are checkpoints that keep the volunteer on the route: the
+// GPS sends PASSED as they walk past them. There is no stop at each point
+// (the old ARRIVAL and SURVEY screens); a barrier can be reported anywhere.
+// Still to come (phase 5): GUIDE, PHOTO, REVIEW_STATUS, MOVING_LOCK screen.
 
 import { LIGHT_BANDS } from './light.js';
 
 // States where the volunteer is entering data. TR6: these are locked while walking.
 export const RECORDING_STATES = new Set(['TARGETING', 'CATEGORY', 'DETAILS', 'PREVIEW']);
+// States during a mission, where the GPS can move the volunteer along the route.
+const MISSION_STATES = new Set(['GUIDANCE', ...RECORDING_STATES, 'SUBMITTED']);
 
 export function createFlow(store) {
   let state = 'MISSION_MAP';
@@ -24,7 +30,8 @@ export function createFlow(store) {
     return {
       focusId: null,
       missionId: null,
-      sectionIndex: 0,
+      sectionIndex: 0, // the next route point to pass (= number of points done)
+      routeDone: false, // every route point passed: time to finish
       overlaysHidden: false, // UR2
       moving, // TR6, set by the motion input
       candidate: null, // TARGETING: point picked, waiting for "Select this?"
@@ -32,15 +39,19 @@ export function createFlow(store) {
       draft: null, // the observation being recorded
       editingFromPreview: false, // came back from PREVIEW to correct something
       lastObservation: null,
-      surveyed: [], // section ids surveyed in this mission
-      skipped: [], // section ids skipped
+      passed: [], // route point ids walked past (GPS), or moved on from with "Next point"
       observationIds: [], // observations made in this mission
     };
   }
 
   // ---- helpers -------------------------------------------------------------
   const mission = () => store.getMission(ctx.missionId);
-  const currentSection = () => store.getSection(mission()?.sectionIds[ctx.sectionIndex]);
+  // The next point on the route (or the last one, once the route is done).
+  const currentSection = () => {
+    const ids = mission()?.sectionIds ?? [];
+    return store.getSection(ids[Math.min(ctx.sectionIndex, ids.length - 1)]);
+  };
+  const routeDone = () => ctx.routeDone;
   const focus = () => store.getFocus(ctx.focusId);
   const go = (next) => {
     state = next;
@@ -53,39 +64,38 @@ export function createFlow(store) {
     go('GUIDANCE'); // GUIDE (1.5) is added in phase 5
   }
 
-  // Leave the current section and go to the next one (or the summary).
-  function leaveSection() {
-    const section = currentSection();
-    const recordedHere = store
-      .listObservations()
-      .some((o) => ctx.observationIds.includes(o.id) && o.sectionId === section.id);
-    if (recordedHere) {
-      store.markSectionChecked(section.id); // coverage for researchers (UR6 / TR1)
-      ctx.surveyed.push(section.id);
-    } else {
-      ctx.skipped.push(section.id);
+  // UR1 / UR6: the volunteer walked past route points up to (not including)
+  // index `to`. Passing a point without reporting anything there means
+  // "checked, no barrier found", so each one counts as covered for the researchers.
+  function passPoints(to) {
+    const ids = mission().sectionIds;
+    const target = Math.min(Number(to), ids.length);
+    if (!(target > ctx.sectionIndex)) return false; // only ever forwards
+    for (let i = ctx.sectionIndex; i < target; i++) {
+      ctx.passed.push(ids[i]);
+      store.markSectionChecked(ids[i]);
     }
-    ctx.sectionIndex += 1;
-    if (ctx.sectionIndex >= mission().sectionIds.length) {
-      // 5.1 Mission finished: keep a record for the research team (D14).
-      store.recordMissionRun?.({
-        missionId: ctx.missionId,
-        focusId: ctx.focusId,
-        surveyed: [...ctx.surveyed],
-        skipped: [...ctx.skipped],
-        observationIds: [...ctx.observationIds],
-      });
-      go('SUMMARY');
-    } else {
-      go('GUIDANCE');
-    }
+    ctx.sectionIndex = target;
+    ctx.routeDone = target >= ids.length;
+  }
+
+  // 5.1 Mission finished: keep a record for the research team (D14).
+  function finishMission() {
+    store.recordMissionRun?.({
+      missionId: ctx.missionId,
+      focusId: ctx.focusId,
+      passed: [...ctx.passed],
+      pointsInRoute: mission().sectionIds.length,
+      observationIds: [...ctx.observationIds],
+    });
+    go('SUMMARY');
   }
 
   function discardDraft() {
     ctx.draft = null;
     ctx.candidate = null;
     ctx.editingFromPreview = false;
-    go('SURVEY');
+    go('GUIDANCE'); // back to the route
   }
 
   // ---- what each command does in each state ---------------------------------
@@ -108,44 +118,41 @@ export function createFlow(store) {
       BACK: () => go('CHOOSE_FOCUS'),
     },
     GUIDANCE: {
-      // UR1. The GPS sends ARRIVED near the section; "I'm here" (NEXT) is
-      // the fallback when there is no GPS position (indoors, demo mode).
-      ARRIVED: () => go('ARRIVAL'),
-      NEXT: () => go('ARRIVAL'),
-      SKIP: () => leaveSection(),
-    },
-    ARRIVAL: {
-      NEXT: () => go('SURVEY'),
-      SKIP: () => leaveSection(),
-    },
-    SURVEY: {
-      // Report barrier control on the main survey view (feedback round 1).
+      // UR3-UR5: report a barrier wherever you are (D22).
       REPORT: () => {
         ctx.candidate = null;
         go('TARGETING');
       },
-      NEXT: () => leaveSection(),
-      SKIP: () => leaveSection(),
+      // "Next point": move on by hand (no GPS indoors, or a point you can't reach).
+      NEXT: () => (routeDone() ? false : passPoints(ctx.sectionIndex + 1)),
+      FINISH: () => finishMission(),
     },
     TARGETING: {
       // UR3: select the exact feature in place...
-      // payload = { hit, light, position } from the world adapter and GPS.
+      // payload = { hit, light, position, nearPointId } from the world adapter and GPS.
       SELECT: (arg, payload) => {
         if (!payload?.hit) return false;
         ctx.candidate = payload.hit;
-        ctx.candidateExtras = { light: payload.light ?? null, position: payload.position ?? null };
+        ctx.candidateExtras = {
+          light: payload.light ?? null,
+          position: payload.position ?? null,
+          nearPointId: payload.nearPointId ?? null,
+        };
       },
       // ...and confirm before recording.
       CONFIRM: () => {
         if (!ctx.candidate) return false;
-        const section = currentSection();
-        const { light, position } = ctx.candidateExtras ?? {};
+        // TR2: file the observation under the route point nearest to where the
+        // volunteer stands (from the GPS), or the next point without GPS.
+        const { light, position, nearPointId } = ctx.candidateExtras ?? {};
+        const section = (nearPointId && store.getSection(nearPointId)) || currentSection();
         const isLighting = ctx.focusId === 'lighting';
         let suggested = section.suggested?.[ctx.focusId] ?? null;
         // Lighting: if the section has no suggestion, a dark camera reading suggests "Dark spot".
         if (!suggested && isLighting && light != null && light < LIGHT_BANDS.dark) suggested = 'dark-spot';
         ctx.draft = {
           sectionId: section.id,
+          routeIndex: ctx.sectionIndex, // how far along the route it was made
           focusId: ctx.focusId,
           pose: ctx.candidate, // TR2: which way the feature is
           position, // TR2: where the volunteer stood (GPS), or null
@@ -160,11 +167,11 @@ export function createFlow(store) {
       },
       CANCEL: () => {
         if (ctx.candidate) ctx.candidate = null; // "Try again"
-        else go('SURVEY');
+        else go('GUIDANCE');
       },
       BACK: () => {
         ctx.candidate = null;
-        go('SURVEY');
+        go('GUIDANCE');
       },
     },
     CATEGORY: {
@@ -222,7 +229,7 @@ export function createFlow(store) {
       CANCEL: () => discardDraft(),
     },
     SUBMITTED: {
-      NEXT: () => go('SURVEY'), // more barriers here, or move on
+      NEXT: () => go('GUIDANCE'), // back to the route
     },
     SUMMARY: {
       NEXT: () => {
@@ -247,9 +254,18 @@ export function createFlow(store) {
       return true;
     }
 
+    // UR1: the GPS input sends PASSED:<index of the next point> as the
+    // volunteer walks past points. This also counts while they are recording
+    // a barrier; they see it when they return to the route.
+    if (type === 'PASSED' && MISSION_STATES.has(state)) {
+      if (passPoints(arg) === false) return false;
+      notify();
+      return true;
+    }
+
     // TR6 guard: no data entry while walking. Only "Cancel" still works.
-    if (ctx.moving && (RECORDING_STATES.has(state) || (state === 'SURVEY' && type === 'REPORT'))) {
-      if (type !== 'CANCEL' || state === 'SURVEY') return false;
+    if (ctx.moving && (RECORDING_STATES.has(state) || (state === 'GUIDANCE' && type === 'REPORT'))) {
+      if (type !== 'CANCEL' || state === 'GUIDANCE') return false;
     }
 
     const handler = handlers[state]?.[type];
@@ -276,6 +292,7 @@ export function createFlow(store) {
     mission,
     currentSection,
     focus,
+    routeDone,
     isLocked: () => ctx.moving && RECORDING_STATES.has(state),
     subscribe(fn) {
       listeners.add(fn);
@@ -296,16 +313,15 @@ export function frameActions(state, ctx) {
     case 'CHOOSE_MISSION':
       return { press: 'NEXT', pressLabel: 'Start this mission', hold: 'BACK', holdLabel: 'Back' };
     case 'GUIDANCE':
+      // D22: the main action while walking is reporting a barrier.
+      // At the end of the route it is finishing the mission.
+      if (ctx.routeDone) return { press: 'FINISH', pressLabel: 'Finish mission', hold: 'REPORT', holdLabel: 'Report barrier' };
       return {
-        press: 'NEXT',
-        pressLabel: "I'm here (skip GPS)",
+        press: 'REPORT',
+        pressLabel: 'Report barrier',
         hold: 'TOGGLE_OVERLAYS',
         holdLabel: ctx.overlaysHidden ? 'Show guidance' : 'Hide guidance',
       };
-    case 'ARRIVAL':
-      return { press: 'NEXT', pressLabel: 'Start survey', hold: 'SKIP', holdLabel: 'Skip section' };
-    case 'SURVEY':
-      return { press: 'REPORT', pressLabel: 'Report barrier', hold: 'NEXT', holdLabel: 'Next section' };
     case 'TARGETING':
       return ctx.candidate
         ? { press: 'CONFIRM', pressLabel: 'Yes, select this', hold: 'CANCEL', holdLabel: 'Try again' }
@@ -317,7 +333,7 @@ export function frameActions(state, ctx) {
     case 'PREVIEW':
       return { press: 'CONFIRM', pressLabel: 'Submit', hold: 'BACK', holdLabel: 'Change category' };
     case 'SUBMITTED':
-      return { press: 'NEXT', pressLabel: 'Continue survey', hold: null };
+      return { press: 'NEXT', pressLabel: 'Back to the route', hold: null };
     case 'SUMMARY':
       return { press: 'NEXT', pressLabel: 'Finish', hold: null };
     default:

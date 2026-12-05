@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { distanceMetres, bearingDegrees, arrivalRadius, formatMetres, destinationPoint, practiceRoute } from '../src/core/geo.js';
+import { distanceMetres, bearingDegrees, formatMetres, destinationPoint, practiceRoute } from '../src/core/geo.js';
 import { meanLuma, describeLight } from '../src/core/light.js';
 
 describe('GPS maths', () => {
@@ -34,12 +34,6 @@ describe('GPS maths', () => {
     expect(bearingDegrees(a, route.s1)).toBeCloseTo(180, 0);
     expect(distanceMetres(route.s1, route.s2)).toBeCloseTo(60, 1);
     expect(bearingDegrees(route.s1, route.s2)).toBeCloseTo(120, 0); // 60 degrees to the left of south
-  });
-
-  it('arrival circle grows with poor GPS, within limits', () => {
-    expect(arrivalRadius(5)).toBe(12);
-    expect(arrivalRadius(18)).toBe(18);
-    expect(arrivalRadius(60)).toBe(25);
   });
 
   it('writes distances in full', () => {

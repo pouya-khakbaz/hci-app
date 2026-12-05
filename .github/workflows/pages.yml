@@ -1,0 +1,50 @@
+# Publishes the online copy of StreetSmart on GitHub Pages (decision D23).
+#
+# Every push to main: GitHub installs the tools, runs the tests, builds the
+# app with VITE_HOSTED=1 (no research computer: data stays on the phone,
+# routes arrive in links) and publishes it at
+#   https://pouya-khakbaz.github.io/hci-app/
+#
+# One-time setup on GitHub: Settings > Pages > Source: "GitHub Actions".
+name: Publish to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch: # also allows "Run workflow" by hand on the Actions tab
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run build:pages
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

@@ -4,6 +4,10 @@
 
 *Repo changes, 3 Dec 2026 (agreed with the user in the build conversation, see `docs/decisions.md` D1–D3): testing is on an **iPhone, worn in a Google Cardboard viewer**. The **camera adapter** (live camera + HUD, with a side-by-side Cardboard mode) is now the **first** world adapter to build, ahead of the 360° emulator (Sections 8 and 12). HUD styling follows the user's four Figma mock-ups until `docs/design-spec.md` arrives (Section 7).*
 
+*Repo change, 5 Dec 2026 (`docs/decisions.md` D22): survey points are now **checkpoints that keep the volunteer on the route**, passed automatically by GPS; a barrier can be reported **anywhere** along the route. The `ARRIVAL` and `SURVEY` states (and the planned `MARK_CLEAR`) are replaced by one walking state, `GUIDANCE`; passing a point counts as "checked, no barrier found". Sections 6 and 7 below still show the earlier design until the design conversation updates them.*
+
+*Repo change, 5 Dec 2026 (D23): an **online copy** is published on GitHub Pages (`https://pouya-khakbaz.github.io/hci-app/`) on every push to `main`. It keeps all data on the phone; routes reach phones as a link / QR code from the planner. The computer set-up (`npm run dev` / `npm run phone`) is still used for evaluation sessions with the live view and data sent back.*
+
 This file is the design brief for the StreetSmart app. Read it before doing anything in this repo. It captures decisions already made with the project lead in a separate design conversation; treat them as settled unless the user says otherwise. When you make a new design decision, record it in `docs/decisions.md` (see "Working conventions").
 
 ---

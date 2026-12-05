@@ -24,15 +24,21 @@ import { initSetup } from './setup.js';
 import { angleDiff } from './world/orientation.js';
 import { practiceRoute } from './core/geo.js';
 import { applyRoute } from './core/route.js';
+import { advanceAlongRoute, routeStatus, nearestPoint } from './core/tracking.js';
 import { createSync } from './sync.js';
 import { startLiveView } from './live.js';
-
-// D15: the route planned on the research team's computer (planner.html), if
-// there is one. Without it (or offline) the built-in route in sections.json is used.
-const plannedRoute = await loadPlannedRoute();
-const appSections = applyRoute(sectionsData, plannedRoute);
+import { routeFromHash } from './core/routeLink.js';
+import { HOSTED, BUILT_IN_ROUTE } from './config.js';
 
 const storage = safeLocalStorage();
+const LINK_ROUTE_KEY = 'streetsmart:route-from-link'; // a route from a link, kept on the phone (D23)
+
+// Which route to follow (D15, D23): a route link just opened, the route
+// planned on the research team's computer, a route link opened earlier,
+// the route saved in the app, or the example route in sections.json.
+const { route: plannedRoute, source: routeSource } = await loadPlannedRoute();
+const appSections = applyRoute(sectionsData, plannedRoute);
+
 const store = createStore({ focuses, sectionsData: appSections, storage });
 const flow = createFlow(store);
 const bus = createBus();
@@ -40,7 +46,8 @@ const bus = createBus();
 // D14: send recorded data to the research team's computer. `refreshHud` is
 // set once a survey starts, so "Sent to the research team" appears straight away.
 let refreshHud = () => {};
-const dataSync = createSync({ store, storage, onStatus: () => refreshHud() });
+// D23: the online copy has no research computer, so it keeps everything on the phone.
+const dataSync = createSync({ store, storage, enabled: !HOSTED, onStatus: () => refreshHud() });
 dataSync.start();
 
 // Development only: lets you inspect the app from the browser console
@@ -59,8 +66,21 @@ document.getElementById('share-camera').checked = readSetting('streetsmart:share
 
 // Say on the start screen which route will be followed.
 if (plannedRoute) {
-  document.getElementById('route-note').textContent =
-    `Route: "${plannedRoute.name}", ${plannedRoute.points.length} points, planned by the research team.`;
+  const from = {
+    'new-link': 'just received from the route link',
+    link: 'from a route link',
+    computer: "from the research team's computer",
+    'built-in': 'planned by the research team',
+  }[routeSource];
+  document.getElementById('route-note').textContent = `Route: "${plannedRoute.name}", ${plannedRoute.points.length} points, ${from}.`;
+}
+
+// D23: the online copy says plainly that nothing leaves the phone, and has no live view.
+if (HOSTED) {
+  document.getElementById('privacy-note').textContent =
+    'When asked, allow the camera, motion sensors and location. Nothing leaves this phone: the camera picture, ' +
+    'your position and your observations all stay on it. No names, photos or sound are recorded.';
+  document.querySelector('.share-camera').hidden = true;
 }
 
 // HTA 1.1 "Put on glasses": the start screen asks how the phone is worn.
@@ -129,16 +149,24 @@ function begin(mode) {
 
   // D16: copy of the screen for the live-view page on the research computer.
   // D17: plus a small camera picture, only if ticked on the start screen.
-  const shareCamera = document.getElementById('share-camera').checked;
-  saveSetting('streetsmart:share-camera', shareCamera ? '1' : '0');
+  // (Not in the online copy: there is no research computer to watch from.)
+  const shareCamera = !HOSTED && document.getElementById('share-camera').checked;
+  if (!HOSTED) saveSetting('streetsmart:share-camera', shareCamera ? '1' : '0');
   if (shareCamera) {
     for (const eye of eyes) eye.el.insertAdjacentHTML('beforeend', '<div class="live-badge">Camera shared</div>');
   }
-  startLiveView({ eyes, mode, deviceId: dataSync.status().deviceId, getState: () => flow.state, shareCamera });
-
-  // GPS (UR1): sends ARRIVED near the next section.
-  const location = createLocationInput({ bus });
+  // GPS (UR1, TR2): where the volunteer is, to move them along the route.
+  const location = createLocationInput();
   location.start();
+
+  if (!HOSTED) startLiveView({
+    eyes,
+    mode,
+    deviceId: dataSync.status().deviceId,
+    getState: () => flow.state,
+    getDiagnostics: () => diagnostics(),
+    shareCamera,
+  });
 
   // Every command goes to the flow. "Select" also needs what only the world
   // and the GPS know: the direction under the crosshair, the light level, and
@@ -146,12 +174,15 @@ function begin(mode) {
   bus.subscribe((command) => {
     if (command.type === 'SELECT') {
       const fix = location.fix();
+      const points = routePoints();
+      const near = fix && points ? nearestPoint(points, fix) : -1;
       command = {
         ...command,
         payload: {
           hit: world.getTargetHit(),
           light: roundTo(world.getLightLevel(), 2),
           position: fix ? { lat: fix.lat, lng: fix.lng, accuracy: Math.round(fix.accuracy) } : null,
+          nearPointId: near >= 0 ? flow.mission().sectionIds[near] : null, // TR2: filed under the nearest point
         },
       };
     }
@@ -160,6 +191,7 @@ function begin(mode) {
 
   // Keep the HUD and the world in step with the flow.
   let lastState = null;
+  let lastPoint = null; // demo arrow: which route point it was set up for
   let menuAnchor = { yaw: 0, pitch: 0 };
   let demoArrow = null;
 
@@ -184,28 +216,60 @@ function begin(mode) {
     practiceWaitSince = null;
   }
 
-  // Where the current section is: { position, source: 'saved' | 'practice' } or null.
-  function sectionTarget() {
-    const section = flow.currentSection();
-    if (!section) return null;
-    if (section.position) return { position: section.position, source: 'saved' };
-    const p = practice?.positions[section.id];
-    return p ? { position: p, source: 'practice' } : null;
+  // The route's points as GPS positions, in order, or null if any point has
+  // no position (then guidance uses demo mode). Planned or saved positions
+  // win; otherwise the practice layout around the volunteer (D10).
+  function routePoints() {
+    const mission = flow.mission();
+    if (!mission) return null;
+    const points = mission.sectionIds.map((id) => store.getSection(id)?.position ?? practice?.positions[id] ?? null);
+    return points.every(Boolean) ? points : null;
+  }
+  const usingPractice = () => Boolean(practice && flow.mission()?.sectionIds.some((id) => !store.getSection(id)?.position));
+
+  // UR1 / D22: move along the route as the volunteer walks past points.
+  function trackRoute() {
+    if (!flow.mission() || flow.ctx.routeDone) return;
+    const points = routePoints();
+    if (!points) return;
+    const next = advanceAlongRoute(points, flow.ctx.sectionIndex, location.fix());
+    if (next > flow.ctx.sectionIndex) bus.send(`PASSED:${next}`);
   }
 
   // How guidance works right now:
   //   'gps'     - real distance and direction from the GPS (and compass)
   //   'waiting' - no GPS fix yet
-  //   'demo'    - the GPS is off or not allowed: demo mode, press "I'm here"
+  //   'demo'    - the GPS is off or not allowed: demo mode, press "Next point"
+  //   'done'    - every point on the route has been passed
   function navigation() {
-    if (flow.state !== 'GUIDANCE' || !flow.currentSection()) return null;
-    const target = sectionTarget();
-    const route = target ? location.route() : null;
-    if (!route) return location.error() ? { mode: 'demo', error: location.error() } : { mode: 'waiting' };
+    if (flow.state !== 'GUIDANCE' || !flow.mission()) return null;
+    if (flow.ctx.routeDone) return { mode: 'done' };
+    const points = routePoints();
+    const status = points ? routeStatus(points, flow.ctx.sectionIndex, location.fix()) : null;
+    if (!status) return location.error() ? { mode: 'demo', error: location.error() } : { mode: 'waiting' };
     // How far to turn: + = right, - = left (null without a compass).
     const heading = world.getCompassHeading();
-    const turn = heading == null ? null : angleDiff(route.bearing, heading);
-    return { mode: 'gps', source: target.source, ...route, turn, compass: world.capabilities.compass };
+    const turn = heading == null ? null : angleDiff(status.bearing, heading);
+    return { mode: 'gps', practice: usingPractice(), ...status, turn, compass: world.capabilities.compass };
+  }
+
+  // For the live view on the research computer: what the GPS and compass
+  // say, to find out why guidance goes wrong on a walk. No position is sent.
+  function diagnostics() {
+    const fix = location.fix();
+    const nav = flow.state === 'GUIDANCE' ? navigation() : null;
+    const mission = flow.mission();
+    return {
+      gpsAccuracy: fix ? Math.round(fix.accuracy) : null,
+      gpsAgeSeconds: fix ? Math.round((Date.now() - fix.time) / 1000) : null,
+      gpsError: location.error(),
+      ...world.compassInfo(),
+      point: mission ? `${Math.min(flow.ctx.sectionIndex + 1, mission.sectionIds.length)} of ${mission.sectionIds.length}` : null,
+      distance: nav?.distance != null ? Math.round(nav.distance) : null,
+      bearing: nav?.bearing != null ? Math.round(nav.bearing) : null,
+      turn: nav?.turn != null ? Math.round(nav.turn) : null,
+      offRoute: nav?.offRoute != null ? Math.round(nav.offRoute) : null,
+    };
   }
 
   // GPS status for the map screen, so a permission problem is visible.
@@ -222,15 +286,17 @@ function begin(mode) {
       menuAnchor = world.getHeadPose();
       // New screen: look away before look-and-wait can choose anything on it.
       dwell?.reset();
-      // Demo mode: the next section is placed relative to the way you face
-      // when guidance starts ("Turn left" = 60 degrees to the left).
-      if (state === 'GUIDANCE') demoArrow = { yaw: menuAnchor.yaw + flow.currentSection().demoBearing, pitch: 0 };
       lastState = state;
     }
+    // Demo mode (no GPS): the next point is placed relative to the way you
+    // face when you start heading for it ("Turn left" = 60 degrees to the left).
+    if (state === 'GUIDANCE' && ctx.sectionIndex !== lastPoint) {
+      demoArrow = { yaw: world.getHeadPose().yaw + flow.currentSection().demoBearing, pitch: 0 };
+      lastPoint = ctx.sectionIndex;
+    }
+    if (state === 'MISSION_MAP') lastPoint = null;
 
-    // Tell the GPS which section we are heading for.
     ensurePracticeRoute();
-    location.setTarget(state === 'GUIDANCE' ? sectionTarget()?.position ?? null : null);
 
     hud.render(flow, store, menuAnchor, navigation(), gpsStatus(), dataSync.status());
 
@@ -239,10 +305,10 @@ function begin(mode) {
     if (featurePose) world.placeMarker('current', featurePose, 'selecting');
     else world.removeMarker('current');
 
-    // Pins for what you recorded in this section.
-    const section = flow.currentSection();
-    const here = ['SURVEY', 'SUBMITTED', 'TARGETING'].includes(state) && section
-      ? store.listObservations().filter((o) => ctx.observationIds.includes(o.id) && o.sectionId === section.id)
+    // Pins for what you recorded since the last route point (they are
+    // directions from where you stood, so older ones would point the wrong way).
+    const here = ['GUIDANCE', 'SUBMITTED', 'TARGETING'].includes(state)
+      ? store.listObservations().filter((o) => ctx.observationIds.includes(o.id) && o.routeIndex === ctx.sectionIndex)
       : [];
     world.showPins(here);
   }
@@ -251,6 +317,8 @@ function begin(mode) {
   refreshHud = () => ['SUBMITTED', 'SUMMARY'].includes(flow.state) && sync();
   let gpsErrorShown = false;
   location.onUpdate(() => {
+    // D22: walked past a route point? (This also updates the screen.)
+    trackRoute();
     // New distance on the guidance card, new GPS status on the map.
     if (flow.state === 'GUIDANCE' || flow.state === 'MISSION_MAP') sync();
     if (location.error() && !gpsErrorShown) {
@@ -268,7 +336,7 @@ function begin(mode) {
       const gpsYaw = nav?.mode === 'gps' ? world.compassToYaw(nav.bearing) : null;
       if (gpsYaw != null) world.showArrow({ yaw: gpsYaw, pitch: 0 });
       else if (nav?.mode === 'demo') world.showArrow(demoArrow);
-      else world.hideArrow(); // waiting for GPS or compass: no arrow rather than a wrong one
+      else world.hideArrow(); // waiting for GPS or compass, or the route is done: no arrow rather than a wrong one
     } else {
       world.hideArrow();
     }
@@ -287,16 +355,37 @@ function begin(mode) {
 
 const roundTo = (n, dp) => (n == null ? null : Math.round(n * 10 ** dp) / 10 ** dp);
 
-// The planned route from the research team's computer, or null.
+// The route to follow, and where it came from (D15, D23). Returns
+// { route, source } with source 'new-link', 'computer', 'link' or 'built-in',
+// or { route: null } to use the example route in sections.json.
 async function loadPlannedRoute() {
-  try {
-    const response = await fetch('api/route', { cache: 'no-store' });
-    if (!response.ok) return null;
-    const route = await response.json();
-    return route?.points?.length ? route : null;
-  } catch {
-    return null; // offline, or not served by our development server
+  // 1. A route link just opened (".../#route=..."): keep it on the phone.
+  const fromLink = routeFromHash(location.hash);
+  if (fromLink) {
+    saveSetting(LINK_ROUTE_KEY, JSON.stringify(fromLink));
+    history.replaceState(null, '', location.pathname + location.search); // tidy the address
+    return { route: fromLink, source: 'new-link' };
   }
+  // 2. The route planned on the research team's computer (not in the online copy).
+  if (!HOSTED) {
+    try {
+      const response = await fetch('api/route', { cache: 'no-store' });
+      const route = response.ok ? await response.json() : null;
+      if (route?.points?.length) return { route, source: 'computer' };
+    } catch {
+      /* offline, or not served by our development server */
+    }
+  }
+  // 3. A route link opened earlier on this phone.
+  try {
+    const saved = JSON.parse(readSetting(LINK_ROUTE_KEY));
+    if (saved?.points?.length) return { route: saved, source: 'link' };
+  } catch {
+    /* none saved */
+  }
+  // 4. The route saved in the app (data/route.json when it was built).
+  if (BUILT_IN_ROUTE) return { route: BUILT_IN_ROUTE, source: 'built-in' };
+  return { route: null, source: null };
 }
 
 // Small settings kept on the phone (storage can be missing, e.g. private browsing).
