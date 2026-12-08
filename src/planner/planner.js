@@ -268,7 +268,10 @@ async function loadReceived() {
     const category = categoryLabels[`${o.focusId}:${o.category}`] ?? o.category ?? 'No category';
     L.circleMarker([o.position.lat, o.position.lng], { radius: 7, color: '#fff', weight: 2, fillColor: '#c9474c', fillOpacity: 0.9 })
       .bindPopup(
-        `<b>${esc(category)}</b><br>${esc(focusLabels[o.focusId] ?? '')}<br>` +
+        // D24: barrier or accessible feature; D25: an answer to an earlier record.
+        `<b>${esc(category)}</b> (${o.kind === 'feature' ? 'accessible feature' : 'barrier'})<br>` +
+          (o.recheckOf ? `Earlier record checked: ${esc(o.answer)}<br>` : '') +
+          `${esc(focusLabels[o.focusId] ?? '')}<br>` +
           `${esc(severityLabels[o.severity] ?? 'No severity given')}${o.unsure ? ', not sure' : ''}<br>` +
           `${new Date(o.time).toLocaleString()} · review: ${esc(o.status)}<br>` +
           `<small>Phone ${esc(o.deviceId)}, GPS accurate to ${o.position.accuracy ?? '?'} m</small>`,

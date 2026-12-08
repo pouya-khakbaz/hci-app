@@ -288,3 +288,111 @@ describe('frame button actions (D6)', () => {
     expect(flow.state).toBe('CATEGORY');
   });
 });
+
+describe('accessible features as well as barriers (D24)', () => {
+  function toCategory() {
+    toRoute();
+    send('REPORT');
+    send('SELECT', HIT);
+    send('CONFIRM');
+  }
+
+  it('every category is marked as a barrier or a feature', () => {
+    for (const f of focuses) for (const c of f.categories) expect(['barrier', 'feature']).toContain(c.kind);
+    const features = (id) => focuses.find((f) => f.id === id).categories.filter((c) => c.kind === 'feature').map((c) => c.label);
+    expect(features('step-free')).toEqual(['Lift', 'Ramp or dropped kerb present']);
+    expect(features('tactile')).toEqual(['Tactile paving present', 'Sign to the lift or step-free route']);
+    expect(features('lighting')).toEqual(['Well-lit route']);
+  });
+
+  it('a Lift is saved as a feature', () => {
+    toCategory();
+    send('SET_CATEGORY:lift');
+    send('NEXT');
+    send('CONFIRM');
+    expect(flow.state).toBe('SUBMITTED');
+    expect(store.listObservations().at(-1)).toMatchObject({ category: 'lift', kind: 'feature' });
+    expect(flow.ctx.lastObservation.kind).toBe('feature');
+  });
+
+  it('a barrier category is saved as a barrier', () => {
+    toCategory();
+    send('SET_CATEGORY:steep-slope');
+    send('NEXT');
+    send('CONFIRM');
+    expect(store.listObservations().at(-1).kind).toBe('barrier');
+  });
+
+  it('the kind goes to the research computer with the observation', () => {
+    toCategory();
+    send('SET_CATEGORY:lift');
+    send('NEXT');
+    send('CONFIRM');
+    expect(store.snapshot().observations[0].kind).toBe('feature');
+  });
+});
+
+describe('past records on the feature (D25)', () => {
+  // The route's first point (bus stop crossing) has an earlier Obstruction record;
+  // the third (lift entrance) has an earlier Lift record.
+  it('the seed data has a barrier record and a feature record', () => {
+    expect(store.getSection('bus-stop-crossing').pastRecord).toMatchObject({ category: 'obstruction', kind: 'barrier', date: '2026-12-03' });
+    expect(store.getSection('lift-entrance').pastRecord).toMatchObject({ category: 'lift', kind: 'feature', date: '2026-12-03' });
+  });
+
+  it('opens from the route, saves "Still there" linked to the earlier record, and returns to the route', () => {
+    toRoute();
+    expect(send('OPEN_PAST:bus-stop-crossing')).toBe(true);
+    expect(flow.state).toBe('PAST_RECORD');
+    send('STILL_THERE', { position: { lat: 51.38, lng: -2.33, accuracy: 5 } });
+    expect(flow.state).toBe('GUIDANCE');
+    expect(store.listObservations().at(-1)).toMatchObject({
+      sectionId: 'bus-stop-crossing',
+      recheckOf: 'past-fenced-kerb',
+      answer: 'still-there',
+      kind: 'barrier',
+      category: 'obstruction',
+      time: 1000, // today's date (the store's clock)
+      position: { lat: 51.38, lng: -2.33, accuracy: 5 },
+    });
+    expect(flow.ctx.lastRecheck).toEqual({ sectionId: 'bus-stop-crossing', answer: 'still-there' });
+  });
+
+  it('a feature record is answered "Still working" / "Not working", not "Cleared"', () => {
+    toRoute();
+    send('OPEN_PAST:lift-entrance');
+    expect(send('CLEARED')).toBe(false);
+    expect(send('NOT_WORKING')).toBe(true);
+    expect(store.listObservations().at(-1)).toMatchObject({ answer: 'not-working', kind: 'feature', recheckOf: 'past-lift-steps' });
+  });
+
+  it('a barrier record is not answered "Still working"', () => {
+    toRoute();
+    send('OPEN_PAST:bus-stop-crossing');
+    expect(send('STILL_WORKING')).toBe(false);
+    expect(flow.state).toBe('PAST_RECORD');
+  });
+
+  it('Back returns to the route without saving; a record is only checked once per mission', () => {
+    toRoute();
+    send('OPEN_PAST:bus-stop-crossing');
+    send('BACK');
+    expect(flow.state).toBe('GUIDANCE');
+    expect(store.listObservations()).toHaveLength(0);
+    send('OPEN_PAST:bus-stop-crossing');
+    send('CLEARED');
+    expect(send('OPEN_PAST:bus-stop-crossing')).toBe(false);
+  });
+
+  it('only sections with an earlier record can be opened', () => {
+    toRoute();
+    expect(send('OPEN_PAST:stone-wall-path')).toBe(false);
+    expect(flow.state).toBe('GUIDANCE');
+  });
+
+  it('is locked while walking (TR6)', () => {
+    toRoute();
+    send('MOVING');
+    expect(send('OPEN_PAST:bus-stop-crossing')).toBe(false);
+  });
+});

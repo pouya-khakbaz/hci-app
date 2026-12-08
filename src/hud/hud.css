@@ -958,3 +958,45 @@ body {
     z-index: 30;
   }
 }
+
+/* D24: accessible features get their own small group under the barriers. */
+.group-label {
+  margin: 0.5em 0 0.2em;
+  font-size: 0.75em;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--c-guide);
+}
+
+/* D25: pin of an earlier record, on the feature (world-locked). Look at it
+   for 2 seconds (Cardboard) or tap it (handheld) to check it is still true. */
+.past-pin {
+  display: flex;
+  align-items: center;
+  gap: 0.4em;
+  padding: 0.3em 0.6em;
+  font: inherit;
+  font-size: 0.8em;
+  color: var(--text);
+  background: var(--panel-bg);
+  border: 0.4cqmin solid var(--c-feature);
+  border-radius: 999px;
+  pointer-events: auto;
+}
+.past-pin .icon {
+  width: 1.4em;
+  height: 1.4em;
+  color: var(--c-feature);
+}
+.past-pin span {
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+  line-height: 1.15;
+}
+.past-pin small {
+  color: var(--text-muted);
+}
+.past-pin.gazed {
+  background: rgba(244, 208, 63, 0.35);
+}

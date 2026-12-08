@@ -3,7 +3,7 @@ import { describe, it, expect } from 'vitest';
 import { encodeRoute, decodeRoute, routeFromHash, routeLink } from '../src/core/routeLink.js';
 
 const route = {
-  name: 'Bus stop to the Parade',
+  name: 'Bus stop to the Library',
   points: [
     { id: 'point-mxark3ew-xcl3', name: 'Survey point 1', note: '', lat: 51.37981, lng: -2.328777 },
     { id: 'lift-entrance', name: 'Lift entrance', note: 'Orange barrier – look left', lat: 51.379676, lng: -2.328817 },
@@ -14,7 +14,7 @@ const route = {
 describe('route links', () => {
   it('a route survives the trip through a link', () => {
     const back = decodeRoute(encodeRoute(route));
-    expect(back.name).toBe('Bus stop to the Parade');
+    expect(back.name).toBe('Bus stop to the Library');
     expect(back.points.map((p) => [p.name, p.note, p.lat, p.lng])).toEqual(
       route.points.map((p) => [p.name, p.note, p.lat, p.lng]),
     );

@@ -22,9 +22,9 @@ import { createLocationInput } from './input/location.js';
 import { createDwell } from './input/dwell.js';
 import { initSetup } from './setup.js';
 import { angleDiff } from './world/orientation.js';
-import { practiceRoute } from './core/geo.js';
+import { practiceRoute, bearingDegrees, distanceMetres } from './core/geo.js';
 import { applyRoute } from './core/route.js';
-import { advanceAlongRoute, routeStatus, nearestPoint } from './core/tracking.js';
+import { advanceAlongRoute, routeStatus, nearestPoint, findPastRecord } from './core/tracking.js';
 import { createSync } from './sync.js';
 import { startLiveView } from './live.js';
 import { routeFromHash } from './core/routeLink.js';
@@ -132,7 +132,8 @@ function begin(mode) {
   if (dwell) {
     world.onFrame(() => {
       let command = gaze.current(); // a button under the gaze dot
-      let options = {};
+      // D25: an earlier record's pin is a feature, so it waits as long as selecting one (2 s).
+      let options = command?.startsWith('OPEN_PAST') ? { ms: 2000 } : {};
       if (!command && flow.state === 'TARGETING' && !flow.ctx.candidate) {
         // Choosing a feature: hold the barrier in the circle and keep still.
         command = 'SELECT';
@@ -172,6 +173,11 @@ function begin(mode) {
   // and the GPS know: the direction under the crosshair, the light level, and
   // where the volunteer is standing.
   bus.subscribe((command) => {
+    if (['STILL_THERE', 'CLEARED', 'STILL_WORKING', 'NOT_WORKING'].includes(command.type)) {
+      // D25: where the volunteer stood when checking the earlier record (TR2).
+      const fix = location.fix();
+      command = { ...command, payload: { position: fix ? { lat: fix.lat, lng: fix.lng, accuracy: Math.round(fix.accuracy) } : null } };
+    }
     if (command.type === 'SELECT') {
       const fix = location.fix();
       const points = routePoints();
@@ -225,6 +231,39 @@ function begin(mode) {
     const points = mission.sectionIds.map((id) => store.getSection(id)?.position ?? practice?.positions[id] ?? null);
     return points.every(Boolean) ? points : null;
   }
+  // D25: the earlier record near the volunteer, shown as a pin on the
+  // feature: { section, record, pose } or null. The pin's direction is worked
+  // out when it first appears and when the GPS moves, so it doesn't wobble.
+  let pastPin = null;
+  function updatePastPin() {
+    const mission = flow.mission();
+    if (!mission || !['GUIDANCE', 'PAST_RECORD'].includes(flow.state)) return (pastPin = null);
+    if (flow.state === 'PAST_RECORD') return; // keep the open pin where it is
+    const fix = location.fix();
+    const section = findPastRecord({
+      sections: mission.sectionIds.map((id) => store.getSection(id)),
+      points: routePoints(),
+      nextIndex: Math.min(flow.ctx.sectionIndex, mission.sectionIds.length - 1),
+      fix,
+      categories: flow.focus().categories,
+      answered: flow.ctx.answeredPast,
+    });
+    if (!section) return (pastPin = null);
+    const record = section.pastRecord;
+    // Which way the feature is: towards the point when it is more than 8 m
+    // away, otherwise the record's own compass direction. Without a compass,
+    // a little to the right of where you are looking when the pin appears.
+    const point = routePoints()?.[mission.sectionIds.indexOf(section.id)];
+    const compassBearing = fix && point && distanceMetres(fix, point) > 8 ? bearingDegrees(fix, point) : record.bearing ?? 0;
+    const yaw = world.compassToYaw(compassBearing);
+    const keepYaw = pastPin?.section.id === section.id && yaw == null;
+    pastPin = {
+      section,
+      record,
+      pose: { yaw: keepYaw ? pastPin.pose.yaw : yaw ?? world.getHeadPose().yaw + 20, pitch: -8 },
+    };
+  }
+
   const usingPractice = () => Boolean(practice && flow.mission()?.sectionIds.some((id) => !store.getSection(id)?.position));
 
   // UR1 / D22: move along the route as the volunteer walks past points.
@@ -297,8 +336,9 @@ function begin(mode) {
     if (state === 'MISSION_MAP') lastPoint = null;
 
     ensurePracticeRoute();
+    updatePastPin();
 
-    hud.render(flow, store, menuAnchor, navigation(), gpsStatus(), dataSync.status());
+    hud.render(flow, store, menuAnchor, navigation(), gpsStatus(), dataSync.status(), pastPin);
 
     // UR3 the feature being recorded (yellow outline).
     const featurePose = ctx.candidate ?? ctx.draft?.pose;
@@ -307,8 +347,9 @@ function begin(mode) {
 
     // Pins for what you recorded since the last route point (they are
     // directions from where you stood, so older ones would point the wrong way).
+    // D25: answers to an earlier record have no pose (nothing was selected), so no pin.
     const here = ['GUIDANCE', 'SUBMITTED', 'TARGETING'].includes(state)
-      ? store.listObservations().filter((o) => ctx.observationIds.includes(o.id) && o.routeIndex === ctx.sectionIndex)
+      ? store.listObservations().filter((o) => o.pose && ctx.observationIds.includes(o.id) && o.routeIndex === ctx.sectionIndex)
       : [];
     world.showPins(here);
   }

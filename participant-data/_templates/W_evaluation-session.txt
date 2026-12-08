@@ -1,6 +1,6 @@
 FORMAL EVALUATION SESSION (run-through + SUS)
 =============================================
-Code:              E__
+Code:              W__ (W01-W10)
 Date:              __/__/2026
 Prototype:         {e.g. "app, hi-fi v1, 5 Dec"}
 Set-up:            [ ] Cardboard  [ ] handheld  [ ] desktop emulator
@@ -25,7 +25,7 @@ Task                                           Time (s)  Completed  Errors / hel
   (did they notice the wrong suggestion?  [ ] yes  [ ] no)
 5 Check the review status of observations      ____      [ ]
 
-App log saved as E__ _log.json?  [ ] yes  [ ] no / not used
+App log saved as W__ _log.json?  [ ] yes  [ ] no / not used
 
 --- Observations during the tasks (what they said or did) -------------------
 -
@@ -47,7 +47,7 @@ A:
 Q: Anything you'd change?
 A:
 
---- SUS (paper form, scanned as E__ _SUS.jpg) -------------------------------
+--- SUS (paper form, scanned as W__ _SUS.jpg) -------------------------------
 Copy the answers from the paper form (1 = strongly disagree, 5 = strongly agree)
 
  1. I think that I would like to use this system frequently.          ___

@@ -1,5 +1,5 @@
 {
-  "_about": "Demo route: bus stop to the Parade, University of Bath. Section names and positions are placeholders until the exact route is agreed (CLAUDE.md Section 14). demoBearing = degrees to turn from the direction you face when the mission starts (positive = right). demoDistance = metres shown in guidance. map = position on the schematic map (0-100). suggested = the category the system suggests for each focus (null = no suggestion). position = GPS { lat, lng } of the section; null until saved on the route with the setup screen (open the app with ?facilitator=1). Without a position, guidance falls back to demo mode (demoBearing, demoDistance).",
+  "_about": "Demo route: bus stop to the Library, University of Bath. Section names and positions are placeholders until the exact route is agreed (CLAUDE.md Section 14). demoBearing = degrees to turn from the direction you face when the mission starts (positive = right). demoDistance = metres shown in guidance. map = position on the schematic map (0-100). suggested = the category the system suggests for each focus (null = no suggestion). position = GPS { lat, lng } of the section; null until saved on the route with the setup screen (open the app with ?facilitator=1). Without a position, guidance falls back to demo mode (demoBearing, demoDistance). pastRecord = an earlier observation of a feature at this section, shown as a pin when the volunteer is near (D25): category and kind from focuses.json, label = what was reported, date, review status, bearing = compass direction of the feature from the section (degrees, 0 = north). A planned route point with the same id (data/route.json) gets the section's suggested categories and earlier record.",
   "sections": [
     {
       "id": "bus-stop-crossing",
@@ -11,7 +11,8 @@
       "map": [82, 82],
       "checked": false,
       "position": null,
-      "suggested": { "step-free": "crossing-problem", "tactile": "tactile-paving", "lighting": null }
+      "suggested": { "step-free": "crossing-problem", "tactile": "tactile-paving", "lighting": null },
+      "pastRecord": { "id": "past-fenced-kerb", "category": "obstruction", "kind": "barrier", "label": "Fencing across dropped kerb", "date": "2026-12-03", "status": "checked", "bearing": 270 }
     },
     {
       "id": "stone-wall-path",
@@ -36,7 +37,8 @@
       "checked": false,
       "position": null,
       "note": "Hero example: temporary orange barrier in front of the lift",
-      "suggested": { "step-free": "obstruction", "tactile": "obstruction", "lighting": "broken-light" }
+      "suggested": { "step-free": "obstruction", "tactile": "obstruction", "lighting": "broken-light" },
+      "pastRecord": { "id": "past-lift-steps", "category": "lift", "kind": "feature", "label": "Lift beside the steps – working", "date": "2026-12-03", "status": "checked", "bearing": 180 }
     },
     {
       "id": "library-path",
@@ -54,7 +56,7 @@
   "missions": [
     {
       "id": "bus-stop-to-parade",
-      "name": "Bus stop to the Parade",
+      "name": "Bus stop to the Library",
       "focusIds": ["step-free", "tactile", "lighting"],
       "sectionIds": ["bus-stop-crossing", "stone-wall-path", "lift-entrance"],
       "estMinutes": 10,

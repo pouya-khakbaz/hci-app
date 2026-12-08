@@ -1,5 +1,5 @@
 {
-  "name": "Bus stop to the Parade",
+  "name": "Bus stop to the Library",
   "updated": "2026-12-05T18:48:35.849Z",
   "points": [
     {
@@ -17,7 +17,7 @@
       "lng": -2.328817
     },
     {
-      "id": "point-mxarkh47-lhx0",
+      "id": "bus-stop-crossing",
       "name": "Survey point 3",
       "note": "",
       "lat": 51.379705,
@@ -87,7 +87,7 @@
       "lng": -2.330064
     },
     {
-      "id": "point-mxarmaco-tvqq",
+      "id": "lift-entrance",
       "name": "Survey point 13",
       "note": "",
       "lat": 51.379059,

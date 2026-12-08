@@ -8,6 +8,8 @@
 
 *Repo change, 5 Dec 2026 (D23): an **online copy** is published on GitHub Pages (`https://pouya-khakbaz.github.io/hci-app/`) on every push to `main`. It keeps all data on the phone; routes reach phones as a link / QR code from the planner. The computer set-up (`npm run dev` / `npm run phone`) is still used for evaluation sessions with the live view and data sent back.*
 
+*Repo change, 8 Dec 2026 (D24–D28, hi-fi v2 before the formal evaluation): volunteers can record **accessible features** (e.g. Lift) as well as barriers; **earlier records** appear as pins on two route points and are answered on a new `PAST_RECORD` screen; the route is "Bus stop to the Library"; participant codes are R, L, P and W (W01–W10 for the evaluation); Cardboard mode uses look-and-wait wording only (no button).*
+
 This file is the design brief for the StreetSmart app. Read it before doing anything in this repo. It captures decisions already made with the project lead in a separate design conversation; treat them as settled unless the user says otherwise. When you make a new design decision, record it in `docs/decisions.md` (see "Working conventions").
 
 ---

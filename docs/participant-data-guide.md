@@ -13,7 +13,7 @@ The `.txt` forms in `participant-data/_templates/` are **printable paper sheets*
 | Rule | What it means for us | Spec |
 | --- | --- | --- |
 | **Only University of Bath students** take part | Check before every session. Staff, friends from other universities and family can't take part. Breaking this could count as academic misconduct. | Section 2, FAQ |
-| **No personally identifiable information** | No names, emails, usernames, audio, video or images of participants. Replace names with codes (P1, R2…). Also remove things that identify someone indirectly: their course plus year, their society, their research group's name, where they live. | 3.3 |
+| **No personally identifiable information** | No names, emails, usernames, audio, video or images of participants. Replace names with codes (R2, L1, W03…). Also remove things that identify someone indirectly: their course plus year, their society, their research group's name, where they live. | 3.3 |
 | **Keep the data unmodified** | Don't tidy, summarise or "improve" what participants said. The only changes allowed are redactions, marked like `[REDACTED: name]` or `[REDACTED: course]`. If an interview wasn't recorded word for word, say so in the notes ("notes, not a transcript"). | 3.3, Evaluation |
 | **No GenAI on participant data** | Don't paste notes or answers into Claude, ChatGPT or any AI tool to transcribe, summarise, code or anonymise them. Do it by hand. (Using AI to make *this guide and the blank templates* is ideation and is acknowledged in our report.) | Section 5 |
 | **Data not in the zip doesn't count** | Any engagement without its unmodified data in the zip is treated as though it never happened. Record every session, including short pilot or feedback sessions. | 3.3 |
@@ -38,11 +38,11 @@ Every participant gets **one code per section**, and each code has its own file 
 
 | Section | Who | Code | Example file |
 | --- | --- | --- | --- |
-| A. Requirements survey | Students answering our requirements questionnaire | **S01, S02…** | `A_requirements-survey/S01.txt` |
-| B. Research group interviews | Student researchers (data users) | **R1, R2…** | `B_research-interviews/R1.txt` |
-| C. Lo-fi feedback (round 1) | Students trying the lo-fi prototype | **P1–P4** (already used in our report) | `C_lofi-feedback/P1.txt` |
-| D. Hi-fi feedback (round 2, and round 3 if we do hi-fi v2) | Students trying the hi-fi prototype | **H1, H2…** | `D_hifi-feedback/H1.txt` |
-| E. Formal evaluation | ≥ 10 students: run-through + SUS | **E01, E02…** | `E_evaluation/E01/` (folder: notes + SUS scan + app log) |
+| A. Requirements survey | Students answering our requirements questionnaire | **R1, R2…** (requirements: one sequence **R1–R12** across A and B) | `A_requirements-survey/R1.txt` |
+| B. Research group interviews | Student researchers (data users) | **R…** carrying on from the survey | `B_research-interviews/R8.txt` |
+| C. Lo-fi feedback (rounds 1 and 2) | Students trying the lo-fi prototype | **L1–L4**, the same four codes in both rounds (one row per round in the workbook; one file per participant in the zip) | `C_lofi-feedback/L1.txt` |
+| D. Hi-fi feedback (round 3, hi-fi v1) | Students trying the hi-fi prototype | **P5–P7** | `D_hifi-feedback/P5.txt` |
+| E. Formal evaluation | ≥ 10 students: run-through + SUS | **W01–W10** | `W_evaluation/W01/` (folder: notes + SUS scan + app log) |
 | F. Heuristic review | Our own group members, as expert reviewers | **X1–X4** | `F_heuristic-review/X1.txt` |
 
 Section F isn't participant data (the reviewers are us), but including it shows how the heuristic review was done. Keep it, but leave it out of the participant count.
@@ -53,31 +53,31 @@ Section F isn't participant data (the reviewers are us), but including it shows 
 
 For each section: **before** (prepare), **during** (collect), **after** (record in the template, then update the log).
 
-### A. Requirements survey (S01…)
+### A. Requirements survey (R1…)
 - **Template:** `_templates/A_survey-response.txt`
 - **Before:** the survey's first page states that it's voluntary and anonymous and that only UoB students can take part. Don't ask for names or emails. If the form tool records emails, turn that off.
-- **After:** export the responses. Make **one file per respondent** (S01.txt…), copying their answers exactly. Delete any free-text answer content that identifies someone, marked `[REDACTED: …]`. Keep the original export **outside** the zip if it contains timestamps or IDs from the form tool.
+- **After:** export the responses. Make **one file per respondent** (R1.txt…), copying their answers exactly. Delete any free-text answer content that identifies someone, marked `[REDACTED: …]`. Keep the original export **outside** the zip if it contains timestamps or IDs from the form tool.
 
-### B. Research group interviews (R1…)
+### B. Research group interviews (R…, carrying on from the survey)
 - **Template:** `_templates/B_research-interview.txt` (contains the 15 questions and the card sort from `docs/research-group-interview.md`)
 - **Before:** print the template, or open it on a laptop; prepare the 11 card-sort cards.
 - **During:** one person asks, one person writes. Write the participant's own words where possible, using quotation marks for exact quotes.
 - **After:** type up the notes the same day. Fill in the card-sort table. Write the "three key points" box from the notes only (no interpretation).
 
-### C. Lo-fi feedback round 1 (P1–P4)
+### C. Lo-fi feedback rounds 1 and 2 (L1–L4)
 - **Template:** `_templates/C-D_prototype-feedback.txt`
-- This round has already happened (P1–P4 are in the team's Word document). **Copy the existing notes into one file per participant**, unchanged except for redactions. If any photo of a sketch or storyboard has a participant's face or handwriting with their name in it, crop or blur it.
+- Both rounds have already happened (the same four participants, L1–L4, in both rounds; the notes are in the team's Word document). **Copy the existing notes into the workbook, one row per participant per round** (the export puts both rounds in one file per participant), unchanged except for redactions. If any photo of a sketch or storyboard has a participant's face or handwriting with their name in it, crop or blur it.
 
-### D. Hi-fi feedback (H1…)
+### D. Hi-fi feedback round 3 (P5–P7)
 - **Template:** `_templates/C-D_prototype-feedback.txt`
 - **Before:** note the prototype version used (e.g. app commit or "hi-fi v1, 5 Dec").
 - **After:** as for C. Record which decision in `docs/decisions.md` each comment led to, if any (D-number) — this is what turns feedback into report evidence for hi-fi v2.
 
-### E. Formal evaluation (E01…, at least 10)
-- **Template:** `_templates/E_evaluation-session.txt`, plus the **paper SUS form** (standard 10 items, 1–5 scale).
+### E. Formal evaluation (W01–W10, at least 10)
+- **Template:** `_templates/W_evaluation-session.txt`, plus the **paper SUS form** (standard 10 items, 1–5 scale).
 - **Before:** facilitator script and task list ready (tasks 1–5 in CLAUDE.md Section 10). Each participant uses the same prototype version and the same order of tasks.
 - **During:** time each task, note errors and where they needed help. Never photograph the participant.
-- **After:** fill in the template; scan or photograph the **SUS sheet only** (no name on it; crop anything else out) as `E01_SUS.jpg`; work out the SUS score (method in the template). If the app's evaluation log is used, enter the same code (E01) so its export matches (`E01_log.json`). Put all of them in the folder `E_evaluation/E01/`.
+- **After:** fill in the template; scan or photograph the **SUS sheet only** (no name on it; crop anything else out) as `W01_SUS.jpg`; work out the SUS score (method in the template). If the app's evaluation log is used, enter the same code (W01) so its export matches (`W01_log.json`). The export puts all of them in the folder `W_evaluation/W01/`.
 
 ### F. Heuristic review (X1–X4)
 - **Template:** `_templates/F_heuristic-review.txt` (Nielsen's 10 heuristics, with space to say if one doesn't apply and why)
@@ -91,18 +91,19 @@ Update this table after every session. It's our count for the report ("we interv
 
 | Code | Section | Date | Prototype / material | Consent ✓ | UoB student ✓ | File done ✓ | Notes (no names) |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| P1 | C | | Lo-fi v1 | | | | |
-| P2 | C | | Lo-fi v1 | | | | |
-| P3 | C | | Lo-fi v1 | | | | |
-| P4 | C | | Lo-fi v1 | | | | |
-| R1 | B | | Interview guide | | | | |
-| E01 | E | | Hi-fi v… | | | | |
+| L1 | C | | Lo-fi, rounds 1 and 2 | | | | |
+| L2 | C | | Lo-fi, rounds 1 and 2 | | | | |
+| L3 | C | | Lo-fi, rounds 1 and 2 | | | | |
+| L4 | C | | Lo-fi, rounds 1 and 2 | | | | |
+| R1 | A or B | | Survey / interview guide | | | | |
+| P5 | D | | Hi-fi v1 (round 3) | | | | |
+| W01 | E | | Hi-fi v… | | | | |
 
 **Totals (fill in before writing Section 5 of the report):**
 - Requirements survey: __ respondents
 - Research interviews: __
-- Lo-fi feedback: 4
-- Hi-fi feedback: __
+- Lo-fi feedback: 4 (L1–L4, rounds 1 and 2)
+- Hi-fi feedback: __ (P5–P7)
 - Formal evaluation: __ (must be **≥ 10**)
 
 ---

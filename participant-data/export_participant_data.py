@@ -6,11 +6,11 @@ and writes:
 
     Participant data <group> StreetSmart/
         ReadMe.txt
-        A_requirements-survey/S01.txt ...
-        B_research-interviews/R1.txt ...
-        C_lofi-feedback/P1.txt ...
-        D_hifi-feedback/H1.txt ...
-        E_evaluation/E01/E01.txt (+ E01_SUS.jpg, E01_log.json from "Scans and logs")
+        A_requirements-survey/R1.txt ...      (requirements: R1-R12 across A and B)
+        B_research-interviews/R7.txt ...
+        C_lofi-feedback/L1.txt ...            (rounds 1 and 2 in one file per participant)
+        D_hifi-feedback/P5.txt ...            (round 3, hi-fi v1: P5-P7)
+        W_evaluation/W01/W01.txt (+ W01_SUS.jpg, W01_log.json from "Scans and logs")
         F_heuristic-review/X1.txt ...
     Participant data <group> StreetSmart.zip
 
@@ -39,12 +39,17 @@ FIRST_DATA_ROW = 3  # row 2 is the grey example
 
 SECTIONS = [
     # sheet, folder, code pattern, description for the ReadMe, one folder per participant?
-    ("A Survey", "A_requirements-survey", r"S\d+", "Requirements survey responses (requirements elicitation).", False),
-    ("B Research interviews", "B_research-interviews", r"R\d+", "Interviews with student researchers (data users), incl. a card sort of requirements (requirements elicitation).", False),
-    ("C Lo-fi feedback", "C_lofi-feedback", r"P\d+", "Feedback on the low-fidelity prototype (feedback round 1).", False),
-    ("D Hi-fi feedback", "D_hifi-feedback", r"H\d+", "Feedback on the high-fidelity prototype (round 2, and round 3 if any).", False),
-    ("E Evaluation", "E_evaluation", r"E\d+", "Formal evaluation: task run-through, short interview and SUS questionnaire. One folder per participant with the notes, a scan of the paper SUS form and, if recorded, the app's event log (no audio or images).", True),
+    # Codes (D27): R = requirements (survey and interviews, one sequence R1-R12),
+    # L = lo-fi feedback rounds 1 and 2 (L1-L4 in both rounds),
+    # P = hi-fi v1 feedback round 3 (P5-P7), W = formal evaluation (W01-W10).
+    ("A Survey", "A_requirements-survey", r"R\d+", "Requirements survey responses (requirements elicitation). Codes R1, R2...; requirements codes run on into B_research-interviews.", False),
+    ("B Research interviews", "B_research-interviews", r"R\d+", "Interviews with student researchers (data users), incl. a card sort of requirements (requirements elicitation). Codes carry on from the survey (R1-R12 in total).", False),
+    ("C Lo-fi feedback", "C_lofi-feedback", r"L\d+", "Feedback on the low-fidelity prototype, rounds 1 and 2 (L1-L4: the same participants in both rounds; both rounds are in one file per participant).", False),
+    ("D Hi-fi feedback", "D_hifi-feedback", r"P\d+", "Feedback on the high-fidelity prototype v1 (feedback round 3, P5-P7).", False),
+    ("E Evaluation", "W_evaluation", r"W\d+", "Formal evaluation (W01-W10): task run-through, short interview and SUS questionnaire. One folder per participant with the notes, a scan of the paper SUS form and, if recorded, the app's event log (no audio or images).", True),
 ]
+# Sections where one participant has several rows (one per round), joined into one file.
+ROUNDS = {"C Lo-fi feedback"}
 HEURISTIC = ("F Heuristic review", "F_heuristic-review", r"X\d+", "Heuristic review by our own group members as expert reviewers (not counted as participants). One file per reviewer.")
 
 EMAIL = re.compile(r"[\w.+-]+@[\w-]+\.[\w.]+")
@@ -123,31 +128,41 @@ def main():
     for sheet, folder, pattern, _, own_folder in SECTIONS:
         ws = wb[sheet]
         counts[sheet] = 0
+        rows_by_code = {}  # code -> rows (several on sheets with rounds)
         for r, row in rows_of(ws):
             code = row["Code"].upper()
             where = f"{sheet}, row {r} ({code})"
             if not re.fullmatch(pattern, code):
                 warnings.append(f"{where}: code should look like {pattern[0]}1, {pattern[0]}2... Not exported.")
                 continue
-            if code in seen:
+            again = code in rows_by_code
+            if (code in seen and not again) or (again and sheet not in ROUNDS):
                 warnings.append(f"{where}: the code {code} is used twice. Not exported.")
+                continue
+            if again and find(row, "Round") in [find(x, "Round") for x in rows_by_code[code]]:
+                warnings.append(f"{where}: the code {code} has two rows for the same round. Not exported.")
                 continue
             if find(row, "Consent given") != "Yes" or find(row, "University of Bath student") != "Yes":
                 warnings.append(f"{where}: consent or University of Bath student is not 'Yes'. Not exported.")
                 continue
             seen.add(code)
             check_privacy(where, row)
+            rows_by_code.setdefault(code, []).append(row)
 
-            heading = f"{code} - {sheet[2:]}"
-            body = as_file(heading, row)
+        for code, rows in rows_by_code.items():
+            if sheet in ROUNDS:
+                rows.sort(key=lambda x: find(x, "Round"))
+                body = "\n\n".join(as_file(f"{code} - {sheet[2:]}, round {find(x, 'Round') or '?'}", x) for x in rows)
+            else:
+                body = as_file(f"{code} - {sheet[2:]}", rows[0])
             if sheet == "E Evaluation":
-                score = sus_score(row)
+                score = sus_score(rows[0])
                 body += f"\nSUS score (worked out from the ten answers above)\n    {score or '(not all ten answers filled in)'}\n"
             target = out / folder / code if own_folder else out / folder
             target.mkdir(parents=True, exist_ok=True)
             (target / f"{code}.txt").write_text(body, encoding="utf-8")
 
-            # Scans and app logs named with the code, e.g. E01_SUS.jpg, E01_log.json
+            # Scans and app logs named with the code, e.g. W01_SUS.jpg, W01_log.json
             if own_folder and SCANS.exists():
                 for f in SCANS.iterdir():
                     if f.is_file() and f.name.upper().startswith(code + "_"):
@@ -200,6 +215,11 @@ def write_readme(out, group, title, counts, reviewers):
         "",
         "Codes are separate for each section. The same person may appear under",
         "two codes; they are not linked on purpose.",
+        "  R1-R12   requirements (survey and research interviews, one sequence)",
+        "  L1-L4    lo-fi prototype feedback, rounds 1 and 2 (same codes in both)",
+        "  P5-P7    hi-fi prototype v1 feedback, round 3",
+        "  W01-W10  formal evaluation",
+        "  X1-X4    our own heuristic review (not participants)",
         "",
         "Folders",
         "-------",

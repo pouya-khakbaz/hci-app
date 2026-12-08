@@ -12,12 +12,13 @@
 // The survey points are checkpoints that keep the volunteer on the route: the
 // GPS sends PASSED as they walk past them. There is no stop at each point
 // (the old ARRIVAL and SURVEY screens); a barrier can be reported anywhere.
+//   GUIDANCE -> PAST_RECORD (look at an earlier record's pin) -> GUIDANCE  (D25)
 // Still to come (phase 5): GUIDE, PHOTO, REVIEW_STATUS, MOVING_LOCK screen.
 
 import { LIGHT_BANDS } from './light.js';
 
 // States where the volunteer is entering data. TR6: these are locked while walking.
-export const RECORDING_STATES = new Set(['TARGETING', 'CATEGORY', 'DETAILS', 'PREVIEW']);
+export const RECORDING_STATES = new Set(['TARGETING', 'CATEGORY', 'DETAILS', 'PREVIEW', 'PAST_RECORD']);
 // States during a mission, where the GPS can move the volunteer along the route.
 const MISSION_STATES = new Set(['GUIDANCE', ...RECORDING_STATES, 'SUBMITTED']);
 
@@ -41,6 +42,9 @@ export function createFlow(store) {
       lastObservation: null,
       passed: [], // route point ids walked past (GPS), or moved on from with "Next point"
       observationIds: [], // observations made in this mission
+      pastRecordSectionId: null, // PAST_RECORD: the route point whose earlier record is open (D25)
+      answeredPast: [], // route point ids whose earlier record was checked in this mission
+      lastRecheck: null, // the last answer, shown on the guidance card until the next point
     };
   }
 
@@ -53,6 +57,8 @@ export function createFlow(store) {
   };
   const routeDone = () => ctx.routeDone;
   const focus = () => store.getFocus(ctx.focusId);
+  // D24: is a category a barrier or an accessible feature?
+  const kindOf = (categoryId) => focus()?.categories.find((c) => c.id === categoryId)?.kind ?? 'barrier';
   const go = (next) => {
     state = next;
   };
@@ -75,6 +81,7 @@ export function createFlow(store) {
       ctx.passed.push(ids[i]);
       store.markSectionChecked(ids[i]);
     }
+    ctx.lastRecheck = null;
     ctx.sectionIndex = target;
     ctx.routeDone = target >= ids.length;
   }
@@ -89,6 +96,32 @@ export function createFlow(store) {
       observationIds: [...ctx.observationIds],
     });
     go('SUMMARY');
+  }
+
+  // D25: save the answer as a new observation linked to the earlier record.
+  function answerPast(answer, kind, payload) {
+    const sectionId = ctx.pastRecordSectionId;
+    const record = store.getSection(sectionId)?.pastRecord;
+    if (!record || record.kind !== kind) return false; // e.g. "Cleared" for a lift
+    const obs = store.addObservation({
+      sectionId,
+      routeIndex: ctx.sectionIndex,
+      focusId: ctx.focusId,
+      kind: record.kind,
+      category: record.category,
+      recheckOf: record.id, // TR3: linked to the earlier record
+      answer,
+      position: payload?.position ?? null, // TR2
+    });
+    ctx.observationIds.push(obs.id);
+    ctx.answeredPast.push(sectionId);
+    ctx.lastRecheck = { sectionId, answer };
+    closePast();
+  }
+
+  function closePast() {
+    ctx.pastRecordSectionId = null;
+    go('GUIDANCE'); // back to the route
   }
 
   function discardDraft() {
@@ -126,6 +159,25 @@ export function createFlow(store) {
       // "Next point": move on by hand (no GPS indoors, or a point you can't reach).
       NEXT: () => (routeDone() ? false : passPoints(ctx.sectionIndex + 1)),
       FINISH: () => finishMission(),
+      // D25 / HTA 3.2: look at the pin of an earlier record near you.
+      // arg = the route point id; main.js only shows pins that can be opened.
+      OPEN_PAST: (arg) => {
+        const record = store.getSection(arg)?.pastRecord;
+        if (!record || ctx.answeredPast.includes(arg)) return false;
+        ctx.pastRecordSectionId = arg;
+        go('PAST_RECORD');
+      },
+    },
+    // D25: is the earlier record still true? A barrier is "still there" or
+    // "cleared"; an accessible feature is "still working" or "not working".
+    // payload = { position } from the GPS (TR2).
+    PAST_RECORD: {
+      STILL_THERE: (arg, payload) => answerPast('still-there', 'barrier', payload),
+      CLEARED: (arg, payload) => answerPast('cleared', 'barrier', payload),
+      STILL_WORKING: (arg, payload) => answerPast('still-working', 'feature', payload),
+      NOT_WORKING: (arg, payload) => answerPast('not-working', 'feature', payload),
+      BACK: () => closePast(),
+      CANCEL: () => closePast(),
     },
     TARGETING: {
       // UR3: select the exact feature in place...
@@ -207,9 +259,9 @@ export function createFlow(store) {
       CANCEL: () => discardDraft(),
     },
     PREVIEW: {
-      // 4.6 submit
+      // 4.6 submit. D24: saved as a barrier or an accessible feature (TR3).
       CONFIRM: () => {
-        const obs = store.addObservation({ ...ctx.draft });
+        const obs = store.addObservation({ ...ctx.draft, kind: kindOf(ctx.draft.category) });
         ctx.observationIds.push(obs.id);
         ctx.lastObservation = obs;
         ctx.draft = null;
@@ -264,7 +316,7 @@ export function createFlow(store) {
     }
 
     // TR6 guard: no data entry while walking. Only "Cancel" still works.
-    if (ctx.moving && (RECORDING_STATES.has(state) || (state === 'GUIDANCE' && type === 'REPORT'))) {
+    if (ctx.moving && (RECORDING_STATES.has(state) || (state === 'GUIDANCE' && (type === 'REPORT' || type === 'OPEN_PAST')))) {
       if (type !== 'CANCEL' || state === 'GUIDANCE') return false;
     }
 
@@ -292,6 +344,7 @@ export function createFlow(store) {
     mission,
     currentSection,
     focus,
+    kindOf,
     routeDone,
     isLocked: () => ctx.moving && RECORDING_STATES.has(state),
     subscribe(fn) {
@@ -336,6 +389,8 @@ export function frameActions(state, ctx) {
       return { press: 'NEXT', pressLabel: 'Back to the route', hold: null };
     case 'SUMMARY':
       return { press: 'NEXT', pressLabel: 'Finish', hold: null };
+    case 'PAST_RECORD':
+      return { press: null, pressLabel: 'Choose the answer you look at', hold: 'BACK', holdLabel: 'Back to the route' };
     default:
       return { press: null, hold: null };
   }

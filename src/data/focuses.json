@@ -6,13 +6,15 @@
     "icon": "walk",
     "checklist": ["Dropped kerbs at crossings", "Slopes and ramps", "Path surface", "Path width", "Anything blocking the path"],
     "categories": [
-      { "id": "missing-dropped-kerb", "label": "Missing dropped kerb" },
-      { "id": "steep-slope", "label": "Steep slope" },
-      { "id": "damaged-surface", "label": "Damaged surface" },
-      { "id": "narrow-path", "label": "Narrow path" },
-      { "id": "crossing-problem", "label": "Crossing problem" },
-      { "id": "obstruction", "label": "Obstruction" },
-      { "id": "other", "label": "Other" }
+      { "id": "missing-dropped-kerb", "label": "Missing dropped kerb", "kind": "barrier" },
+      { "id": "steep-slope", "label": "Steep slope", "kind": "barrier" },
+      { "id": "damaged-surface", "label": "Damaged surface", "kind": "barrier" },
+      { "id": "narrow-path", "label": "Narrow path", "kind": "barrier" },
+      { "id": "crossing-problem", "label": "Crossing problem", "kind": "barrier" },
+      { "id": "obstruction", "label": "Obstruction", "kind": "barrier" },
+      { "id": "other", "label": "Other", "kind": "barrier" },
+      { "id": "lift", "label": "Lift", "kind": "feature" },
+      { "id": "ramp-present", "label": "Ramp or dropped kerb present", "kind": "feature" }
     ]
   },
   {
@@ -22,11 +24,13 @@
     "icon": "tactile",
     "checklist": ["Tactile paving at crossings and steps", "Signs you can read and follow", "Obstacles at head height", "Anything blocking the path"],
     "categories": [
-      { "id": "tactile-paving", "label": "Missing or damaged tactile paving" },
-      { "id": "unclear-sign", "label": "Unclear or missing sign" },
-      { "id": "head-height-obstacle", "label": "Head-height obstacle" },
-      { "id": "obstruction", "label": "Obstruction" },
-      { "id": "other", "label": "Other" }
+      { "id": "tactile-paving", "label": "Missing or damaged tactile paving", "kind": "barrier" },
+      { "id": "unclear-sign", "label": "Unclear or missing sign", "kind": "barrier" },
+      { "id": "head-height-obstacle", "label": "Head-height obstacle", "kind": "barrier" },
+      { "id": "obstruction", "label": "Obstruction", "kind": "barrier" },
+      { "id": "other", "label": "Other", "kind": "barrier" },
+      { "id": "tactile-present", "label": "Tactile paving present", "kind": "feature" },
+      { "id": "step-free-sign", "label": "Sign to the lift or step-free route", "kind": "feature" }
     ]
   },
   {
@@ -36,9 +40,10 @@
     "icon": "light",
     "checklist": ["Lights that are off or broken", "Dark spots on the path (best after sunset)"],
     "categories": [
-      { "id": "broken-light", "label": "Broken light" },
-      { "id": "dark-spot", "label": "Dark spot" },
-      { "id": "other", "label": "Other" }
+      { "id": "broken-light", "label": "Broken light", "kind": "barrier" },
+      { "id": "dark-spot", "label": "Dark spot", "kind": "barrier" },
+      { "id": "other", "label": "Other", "kind": "barrier" },
+      { "id": "well-lit", "label": "Well-lit route", "kind": "feature" }
     ]
   }
 ]

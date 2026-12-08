@@ -1,6 +1,6 @@
 // Tests for route tracking (src/core/tracking.js, decision D22).
 import { describe, it, expect } from 'vitest';
-import { advanceAlongRoute, routeStatus, nearestPoint, distanceToStretch, passRadius } from '../src/core/tracking.js';
+import { advanceAlongRoute, routeStatus, nearestPoint, distanceToStretch, passRadius, findPastRecord } from '../src/core/tracking.js';
 import { destinationPoint, distanceMetres } from '../src/core/geo.js';
 
 // A test route on campus: north 20 m, north 20 m again, then east 20 m.
@@ -90,5 +90,31 @@ describe('helpers', () => {
   it('finds the nearest route point', () => {
     expect(nearestPoint(route, at(p3, 180, 3))).toBe(3);
     expect(nearestPoint([], p0)).toBe(-1);
+  });
+});
+
+describe('earlier records nearby (D25)', () => {
+  const lift = { id: 'b', pastRecord: { category: 'lift', kind: 'feature' } };
+  const sections = [{ id: 'a' }, lift, { id: 'c' }];
+  const stepFree = [{ id: 'lift' }, { id: 'obstruction' }];
+  const lighting = [{ id: 'broken-light' }];
+  const base = { sections, points: [p0, p1, p2], nextIndex: 0, categories: stepFree };
+
+  it('shows a record within 30 metres', () => {
+    expect(findPastRecord({ ...base, fix: at(p1, 90, 10) })).toBe(lift);
+  });
+
+  it('not when far away', () => {
+    expect(findPastRecord({ ...base, fix: at(p1, 90, 45) })).toBe(null);
+  });
+
+  it('not when it was already checked, or the focus cannot judge it', () => {
+    expect(findPastRecord({ ...base, fix: at(p1, 90, 5), answered: ['b'] })).toBe(null);
+    expect(findPastRecord({ ...base, fix: at(p1, 90, 5), categories: lighting })).toBe(null);
+  });
+
+  it('without GPS: the record at the point you are heading for', () => {
+    expect(findPastRecord({ ...base, fix: null, nextIndex: 1 })).toBe(lift);
+    expect(findPastRecord({ ...base, fix: null, nextIndex: 0 })).toBe(null);
   });
 });

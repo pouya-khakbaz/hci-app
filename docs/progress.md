@@ -4,6 +4,32 @@ One entry per working session: what was built, what works, what is next, questio
 
 ---
 
+## 8 Dec 2026 – Session 3: hi-fi v2 changes before the formal evaluation
+
+**Built (from the hi-fi v2 change list, 8 Dec)**
+- **D24 Accessible features:** each focus also lists features that are present (Lift; Ramp or dropped kerb present; Tactile paving present; Sign to the lift or step-free route; Well-lit route), under an "Accessible features" label below the barriers. Preview, Submitted and the summary say "Accessible feature". `kind` is saved with each observation, sent to the research computer and in the planner's Download all (JSON).
+- **D25 Earlier records:** route points 3 (bus-stop crossing: Obstruction, "Fencing across dropped kerb") and 13 (lift entrance: Lift, "Lift beside the steps – working") show a pin "Reported 3 Dec" when you are near. Look at it for 2 seconds (or tap it) to answer Still there / Cleared or Still working / Not working; the answer is saved linked to the earlier record and you are back on the route. New flow state `PAST_RECORD`.
+- **D26:** the route is now "Bus stop to the Library".
+- **D27:** participant codes R1–R12, L1–L4 (rounds 1 and 2), P5–P7 (round 3), W01–W10 (evaluation) in the guide, the blank workbook, the templates and the export script.
+- **D28:** Cardboard mode never mentions pressing or holding a button; look-and-wait wording instead, and "Back to the route" is in the look-down menu while targeting.
+- 98 tests pass (new `tests/hud.test.js`); the app and the online copy build.
+
+**Works (desktop preview, simulated GPS on the 20-point route)**
+- Handheld: pin at point 3 → Still there → back on the route with "Earlier record updated: still there"; Report → Lift → Preview "Accessible feature: Lift" → "Accessible feature saved" → summary "0 barriers reported, 1 accessible feature recorded, 1 earlier record checked".
+- Cardboard: the pin opened after looking at it for 2 seconds (not at 1.5); looking at "Cleared" answered it; no "press" or "hold the button" text on any screen checked.
+- Fixed on the way: answering an earlier record crashed the screen update (the answer has no position in the view to put a pin on).
+
+**Please check**
+- Points 3 and 13 kept their positions; if they are not at the real crossing and lift, drag them in the planner and save.
+- The working copy of the participant workbook in Downloads was not touched; rename its codes (E→W, and L/P/R) by hand.
+- GitHub Pages updates on this push only if the repository is public and Pages → Source is "GitHub Actions".
+
+**Questions for the design conversation**
+- For a feature (e.g. Lift), the optional Details screen still asks "How much does it affect the path?". Hide it for features, or keep it?
+- UR4 / TR3 wording: "barrier or accessible feature" (D24); UR7 now covers the earlier-record check (D25).
+
+---
+
 ## 5 Dec 2026 – Session 2 (continued): online copy on GitHub Pages
 
 **Built (D23)**

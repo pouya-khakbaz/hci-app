@@ -24,8 +24,11 @@ export const COMMANDS = [
   'SET_SEVERITY', // + ":<severityId>"
   'EDIT', // + ":category" or ":details" (from PREVIEW, UR4)
   'TOGGLE_UNSURE',
-  'STILL_THERE', // past records - phase 5
-  'CLEARED', // past records - phase 5
+  'OPEN_PAST', // + ":<route point id>": look at an earlier record's pin (D25)
+  'STILL_THERE', // earlier barrier record: still there (D25)
+  'CLEARED', // earlier barrier record: cleared (D25)
+  'STILL_WORKING', // earlier accessible-feature record: still working (D25)
+  'NOT_WORKING', // earlier accessible-feature record: not working (D25)
   'PASSED', // + ":<index>" from the GPS: walked past route points up to <index> (UR1, D22)
   'FINISH', // end the mission and see the summary (HTA 5)
   'MOVING', // from the motion input (TR6)

@@ -1,7 +1,7 @@
 PROTOTYPE FEEDBACK SESSION
 ==========================
-Code:              P_ (lo-fi round 1)  /  H_ (hi-fi rounds)
-Round:             [ ] 1 lo-fi   [ ] 2 hi-fi v1   [ ] 3 hi-fi v2
+Code:              L_ (lo-fi rounds 1 and 2, same code both rounds)  /  P_ (hi-fi v1, round 3: P5-P7)
+Round:             [ ] 1 lo-fi   [ ] 2 lo-fi   [ ] 3 hi-fi v1
 Date:              __/__/2026
 Prototype:         {e.g. "paper storyboard v1" or "app, hi-fi v1, 5 Dec"}
 How it was shown:  [ ] paper  [ ] video  [ ] app handheld  [ ] app in Cardboard

@@ -106,3 +106,32 @@ export function nearestPoint(points, position) {
   });
   return best;
 }
+
+// D25 (HTA 3.2 "View past records"): an earlier record close enough to show
+// as a pin on the feature, or null.
+//   sections:   the route's sections, in route order (some have a pastRecord)
+//   points:     their GPS positions (same order), or null without positions
+//   nextIndex:  the next point to pass
+//   fix:        the GPS reading, or null
+//   categories: the focus's categories: only records the volunteer can judge
+//               in this focus are shown (a lift is not a Lighting record)
+//   answered:   route point ids already checked in this mission
+// With GPS: the nearest record within PAST_RECORD_METRES. Without GPS (demo
+// mode, indoors): the record at the point the volunteer is heading for.
+export const PAST_RECORD_METRES = 30;
+export function findPastRecord({ sections, points, nextIndex, fix, categories, answered = [] }) {
+  const usable = (s) =>
+    s?.pastRecord && !answered.includes(s.id) && categories.some((c) => c.id === s.pastRecord.category);
+  if (!fix || !points) {
+    const next = sections[nextIndex];
+    return usable(next) ? next : null;
+  }
+  let best = null;
+  let bestDistance = PAST_RECORD_METRES;
+  sections.forEach((s, i) => {
+    if (!usable(s) || !points[i]) return;
+    const d = distanceMetres(fix, points[i]);
+    if (d <= bestDistance) [best, bestDistance] = [s, d];
+  });
+  return best;
+}

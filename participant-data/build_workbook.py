@@ -123,13 +123,13 @@ FEEDBACK_COLUMNS = [
 
 SHEETS = {
     "A Survey": {
-        "about": "Requirements survey. One row per respondent. Replace the yellow question headers with your survey's questions; copy answers exactly.",
-        "columns": [CODE("S", "EXAMPLE"), *COMMON]
+        "about": "Requirements survey. Codes R1, R2... (requirements codes R1-R12 run on from here into sheet B, never reused). One row per respondent. Replace the yellow question headers with your survey's questions; copy answers exactly.",
+        "columns": [CODE("R", "EXAMPLE"), *COMMON]
         + [(f"Q{i} (type the question here)", 36, None, "(example) answer copied exactly" if i == 1 else "") for i in range(1, 16)],
         "input_headers": True,
     },
     "B Research interviews": {
-        "about": "Interviews with student researchers (data users). One row per researcher. Write their words; exact quotes in \"quotation marks\".",
+        "about": "Interviews with student researchers (data users). Codes R.. carry on from sheet A (requirements R1-R12). One row per researcher. Write their words; exact quotes in \"quotation marks\".",
         "columns": [
             CODE("R", "EXAMPLE"),
             *COMMON,
@@ -151,22 +151,22 @@ SHEETS = {
         ],
     },
     "C Lo-fi feedback": {
-        "about": "Feedback round 1 on the low-fidelity prototype (P1-P4, already in the report). One row per participant; copy the existing notes unchanged except for redactions.",
-        "columns": [CODE("P", "EXAMPLE"), *COMMON, *FEEDBACK_COLUMNS],
+        "about": "Feedback rounds 1 and 2 on the low-fidelity prototype (L1-L4: the same four codes in both rounds). One row per participant per round; the export puts both rounds in one file per participant. Copy the existing notes unchanged except for redactions.",
+        "columns": [CODE("L", "EXAMPLE"), ("Round", 10, "1,2", "1"), *COMMON, *FEEDBACK_COLUMNS],
     },
     "D Hi-fi feedback": {
-        "about": "Feedback on the high-fidelity prototype (round 2, and round 3 for hi-fi v2). One row per participant.",
+        "about": "Feedback round 3 on the high-fidelity prototype v1 (P5-P7). One row per participant.",
         "columns": [
-            CODE("H", "EXAMPLE"),
-            ("Round", 10, "2 (hi-fi v1),3 (hi-fi v2)", "2 (hi-fi v1)"),
+            CODE("P", "EXAMPLE"),
+            ("Round", 10, "3 (hi-fi v1)", "3 (hi-fi v1)"),
             *COMMON,
             *FEEDBACK_COLUMNS,
         ],
     },
     "E Evaluation": {
-        "about": "Formal evaluation: run-through of tasks 1-5 + SUS. At least 10 participants. One row per participant. SUS answers are 1 (strongly disagree) to 5 (strongly agree); the score is worked out for you.",
+        "about": "Formal evaluation: run-through of tasks 1-5 + SUS. Codes W01-W10. At least 10 participants. One row per participant. SUS answers are 1 (strongly disagree) to 5 (strongly agree); the score is worked out for you.",
         "columns": [
-            CODE("E", "EXAMPLE"),
+            CODE("W", "EXAMPLE"),
             *COMMON,
             ("Facilitator(s) (group codes)", 14, None, "X2"),
             ("Prototype and version", 20, None, "(example) App, hi-fi v1"),
@@ -183,7 +183,7 @@ SHEETS = {
                 )
             ],
             ("Task 4: noticed the wrong suggested category?", 12, YES_NO, ""),
-            ("App log saved (E__ _log.json in 'Scans and logs')", 12, YES_NO, "No"),
+            ("App log saved (W__ _log.json in 'Scans and logs')", 12, YES_NO, "No"),
             ("Observations during the tasks", 44, None, ""),
             ("Q: What was the hardest part?", 36, None, ""),
             ("Q: Was anything on screen in the way of seeing the path?", 36, None, ""),
@@ -192,7 +192,7 @@ SHEETS = {
             ("Q: Anything you'd change?", 36, None, ""),
             *[(f"SUS {i}. {item}", 11, "sus", [4, 2, 4, 1, 4, 2, 4, 2, 3, 2][i - 1]) for i, item in enumerate(SUS_ITEMS, 1)],
             ("SUS score (0-100, worked out)", 12, "formula", None),
-            ("SUS paper form scanned (E__ _SUS.jpg in 'Scans and logs')", 12, YES_NO, "Yes"),
+            ("SUS paper form scanned (W__ _SUS.jpg in 'Scans and logs')", 12, YES_NO, "Yes"),
         ],
     },
     "F Heuristic review": {
@@ -304,9 +304,9 @@ def build_start_sheet(wb):
         ("Dropdowns", "Many columns only accept set answers (Yes/No, Must/Should/...). Pick from the list."),
         ("", ""),
         ("How it works", ""),
-        ("1. One sheet per section", "A Survey (S01...), B Research interviews (R1...), C Lo-fi feedback (P1-P4), D Hi-fi feedback (H1...), E Evaluation (E01..., at least 10), F Heuristic review (X1-X4, our group)."),
-        ("2. One row per participant", "Start each row with the participant's code. Codes are separate per section; never link two codes of the same person."),
-        ("3. Scans and app logs", "Put SUS scans and app logs in the 'Scans and logs' folder next to this file, named with the code: E01_SUS.jpg, E01_log.json."),
+        ("1. One sheet per section", "A Survey and B Research interviews (requirements: R1-R12, one sequence across both), C Lo-fi feedback rounds 1 and 2 (L1-L4, same codes in both rounds), D Hi-fi feedback round 3 (P5-P7), E Evaluation (W01-W10, at least 10), F Heuristic review (X1-X4, our group)."),
+        ("2. One row per participant", "Start each row with the participant's code (on sheet C, one row per participant per round). Codes are separate per section; never link two codes of the same person."),
+        ("3. Scans and app logs", "Put SUS scans and app logs in the 'Scans and logs' folder next to this file, named with the code: W01_SUS.jpg, W01_log.json."),
         ("4. Export", "Save and close this file, then double-click 'Export to zip.bat'. It makes one file per participant (as the spec requires), a ReadMe.txt, and the zip to upload."),
         ("5. Check", "Open the exported folder and read a few files before uploading. Fix anything in this workbook and export again."),
         ("", ""),
@@ -354,7 +354,8 @@ def build_summary_sheet(wb):
         consent = col(sheet, "Consent given")
         uob = col(sheet, "University of Bath student")
         ws.cell(row=r, column=1, value=sheet)
-        ws.cell(row=r, column=2, value=f"=COUNTA({code})")
+        # Distinct codes: on sheet C each participant has a row per round.
+        ws.cell(row=r, column=2, value=f'=SUMPRODUCT(({code}<>"")/COUNTIF({code},{code}&""))')
         ws.cell(row=r, column=3, value=f'=COUNTIFS({code},"<>",{consent},"<>Yes")')
         ws.cell(row=r, column=4, value=f'=COUNTIFS({code},"<>",{uob},"<>Yes")')
         need = 10 if sheet == "E Evaluation" else 1

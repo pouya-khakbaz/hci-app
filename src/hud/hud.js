@@ -25,8 +25,9 @@ export function createHud(eyes) {
     // nav = guidance info from main.js (GPS or demo), or null
     // gps = { accuracy } or { error }, for the status line on the map
     // sent = { at, error } from sync.js: when data last reached the research team's computer
-    render(flow, store, anchor, nav = null, gps = null, sent = null) {
-      const html = renderState(flow, store, anchor, nav, gps, sent);
+    // pastPin = { section, record, pose } of an earlier record nearby, or null (D25)
+    render(flow, store, anchor, nav = null, gps = null, sent = null, pastPin = null) {
+      const html = renderState(flow, store, anchor, nav, gps, sent, pastPin);
       for (const eye of eyes) {
         eye.hud.innerHTML = html;
         eye.el.dataset.state = flow.state; // lets CSS show the crosshair etc.
@@ -95,31 +96,56 @@ function sentLine(sent, since = 0) {
   return `<p class="muted row">${icon('sync')} Saved on this phone, will send when connected</p>`;
 }
 
-// Hint chips: what the frame button does here (CLAUDE.md Section 7).
-function hintChips(flow) {
+// Hint chips: what applies on this screen (CLAUDE.md Section 7).
+// Handheld: what the frame button does (press / hold).
+// Cardboard (D28): the AR box has no button, so every choice is look-and-wait
+// and the chips never mention pressing or holding a button.
+function hintChips(flow, pastPin) {
   const a = frameActions(flow.state, flow.ctx);
   const chips = [];
-  if (a.pressLabel) chips.push(`<span class="chip"><b>Press</b> ${esc(a.pressLabel)}</span>`);
-  if (a.hold) chips.push(`<span class="chip"><b>Hold</b> ${esc(a.holdLabel)}</span>`);
-  // Look-and-wait (D12), shown only in the Cardboard viewer.
-  const dwell = dwellHint(flow);
-  if (dwell) chips.push(`<span class="chip cardboard-only">${dwell}</span>`);
+  if (a.pressLabel) chips.push(`<span class="chip handheld-only"><b>Press</b> ${esc(a.pressLabel)}</span>`);
+  if (a.hold) chips.push(`<span class="chip handheld-only"><b>Hold</b> ${esc(a.holdLabel)}</span>`);
+  for (const hint of dwellHints(flow, pastPin)) chips.push(`<span class="chip cardboard-only">${hint}</span>`);
   // Voice hints appear here once the voice adapter exists (phase 8).
   return `<div class="hints">${chips.join('')}</div>`;
 }
 
-// Which look-and-wait hint applies here (D12). Menus that stay put in the
-// world are looked at directly; screens with corner panels have the
-// look-down options menu instead (D13).
-const DWELL_STATES = new Set(['MISSION_MAP', 'CHOOSE_FOCUS', 'CHOOSE_MISSION', 'CATEGORY', 'DETAILS', 'PREVIEW', 'SUBMITTED', 'SUMMARY']);
-const TRAY_STATES = new Set(['GUIDANCE']);
-function dwellHint(flow) {
+// Look-and-wait hints for the Cardboard viewer (D12, D28). Menus that stay
+// put in the world are looked at directly; screens with corner panels have
+// the look-down options menu instead (D13).
+const DWELL_STATES = new Set(['MISSION_MAP', 'CHOOSE_FOCUS', 'CHOOSE_MISSION', 'CATEGORY', 'DETAILS', 'PREVIEW', 'SUBMITTED', 'SUMMARY', 'PAST_RECORD']);
+const TRAY_STATES = new Set(['GUIDANCE', 'TARGETING']);
+function dwellHints(flow, pastPin) {
+  const hints = [];
   if (flow.state === 'TARGETING') {
-    return flow.ctx.candidate ? '<b>Look</b> at an answer and wait' : '<b>Hold still</b> 2 seconds to select';
+    hints.push(flow.ctx.candidate ? '<b>Look and wait</b> to select an answer' : '<b>Hold still</b> 2 seconds to select');
+    if (!flow.ctx.candidate) hints.push('<b>Look down</b> to go back');
+    return hints;
   }
-  if (TRAY_STATES.has(flow.state)) return '<b>Look down</b> for options';
-  return DWELL_STATES.has(flow.state) ? '<b>Look</b> at an option and wait' : null;
+  if (flow.state === 'GUIDANCE' && pastPin && !flow.ctx.overlaysHidden) hints.push('<b>Look at the pin</b> and wait to check it');
+  if (TRAY_STATES.has(flow.state)) hints.push('<b>Look down</b> for options');
+  if (DWELL_STATES.has(flow.state)) hints.push('<b>Look and wait</b> to select');
+  return hints;
 }
+
+// "2026-12-03" -> "3 Dec"
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+function shortDate(iso) {
+  const [, m, d] = String(iso).split('-').map(Number);
+  return m && d ? `${d} ${MONTHS[m - 1]}` : String(iso ?? '');
+}
+
+// D25: the pin of an earlier record, world-locked on the feature. Looking at
+// it for 2 seconds (Cardboard) or tapping it (handheld) opens "still there?".
+function pastRecordPin(pin, focus) {
+  const label = focus.categories.find((c) => c.id === pin.record.category)?.label ?? pin.record.category;
+  return `<button class="pin past-pin ${pin.record.kind}" data-command="OPEN_PAST:${esc(pin.section.id)}"
+      data-yaw="${pin.pose.yaw}" data-pitch="${pin.pose.pitch}">
+      ${icon('pin')}<span><strong>${esc(label)}</strong><small>Reported ${esc(shortDate(pin.record.date))}</small></span>
+    </button>`;
+}
+
+const kindWord = (kind) => (kind === 'feature' ? 'Accessible feature' : 'Barrier');
 
 // Schematic map of the route (no map tiles: nothing is loaded from the internet).
 function routeMap(store, mission) {
@@ -162,7 +188,7 @@ function gpsLine(gps) {
   return `<p class="gps-line">${gps.error ? `GPS off: ${esc(gps.error)}` : 'GPS: finding your position…'}</p>`;
 }
 
-function renderState(flow, store, anchor, nav, gps, sent) {
+function renderState(flow, store, anchor, nav, gps, sent, pastPin) {
   const { state, ctx } = flow;
   const focus = flow.focus();
   const section = flow.currentSection();
@@ -241,6 +267,11 @@ function renderState(flow, store, anchor, nav, gps, sent) {
         body = `<div class="corner top-left small-note">Guidance hidden</div>${corner}${options}`;
         break;
       }
+      // D25: an earlier record nearby, and the answer just given to one.
+      const pin = pastPin ? pastRecordPin(pastPin, focus) : '';
+      const recheck = ctx.lastRecheck
+        ? `<p class="track ok">${icon('check')} Earlier record updated: ${esc(RECHECK_ANSWERS[ctx.lastRecheck.answer])}</p>`
+        : '';
       if (done) {
         body = `
           <section class="panel corner top-left guide-card">
@@ -250,7 +281,7 @@ function renderState(flow, store, anchor, nav, gps, sent) {
               <p>You passed all ${total} survey points.</p>
               <p class="muted">Report anything you can see from here, then finish the mission.</p>
             </div>
-          </section>${corner}${options}`;
+          </section>${pin}${corner}${options}`;
         break;
       }
 
@@ -299,6 +330,7 @@ function renderState(flow, store, anchor, nav, gps, sent) {
           <div class="guide-icon">${icon(dir)}</div>
           <div>
             <h2>${esc(title)}</h2>
+            ${recheck}
             ${track}
             <p class="distance">${distance}</p>
             <p class="muted">Look out for: ${esc(focus.subtitle.toLowerCase())}</p>
@@ -306,7 +338,7 @@ function renderState(flow, store, anchor, nav, gps, sent) {
           </div>
         </section>
         <div class="corner top-right small-note">Point ${ctx.sectionIndex + 1} of ${total}</div>
-        ${corner}${options}`;
+        ${pin}${corner}${options}`;
       break;
     }
 
@@ -319,24 +351,27 @@ function renderState(flow, store, anchor, nav, gps, sent) {
              <div class="column">${button('CONFIRM', 'Yes, select this', 'primary')}${button('CANCEL', 'Try again')}</div>`,
             'narrow beside',
           )
-        : `<section class="panel corner top-left"><h2>Look at the barrier</h2><p>Put it inside the circle, then press the button.</p></section>`;
+        : `<section class="panel corner top-left"><h2>Look at the barrier or feature</h2>
+             <p class="handheld-only">Put it inside the circle, then press the button.</p>
+             <p class="cardboard-only">Put it inside the circle and hold still 2 seconds to select. A yellow highlight marks it.</p>
+           </section>
+           ${tray(button('BACK', 'Back to the route'))}`;
       break;
 
     // 4.2 Set category: beside the feature, suggestion highlighted and editable
     case 'CATEGORY':
       body = worldPanel(
         ctx.draft.pose,
-        `<h2>What is the barrier?</h2>
-         <ul class="options compact">
-           ${focus.categories
-             .map((c) => {
-               const chosen = c.id === ctx.draft.category ? 'chosen' : '';
-               const tag = c.id === ctx.draft.suggestedCategory ? '<em class="tag">Suggested</em>' : '';
-               return `<li><button class="option ${chosen}" data-command="SET_CATEGORY:${c.id}"><span>${esc(c.label)}</span>${tag}</button></li>`;
-             })
-             .join('')}
-         </ul>
-         ${ctx.draft.category ? '' : '<p class="muted">No suggestion here: look at a category and press.</p>'}
+        `<h2>What did you find?</h2>
+         <ul class="options compact">${categoryOptions(focus, ctx.draft, 'barrier')}</ul>
+         <p class="group-label">Accessible features</p>
+         <ul class="options compact">${categoryOptions(focus, ctx.draft, 'feature')}</ul>
+         ${
+           ctx.draft.category
+             ? ''
+             : `<p class="muted">No suggestion here: look at a category and
+                  <span class="handheld-only">press.</span><span class="cardboard-only">wait.</span></p>`
+         }
          <footer>${button('BACK', 'Back')}</footer>`,
         'narrow beside',
       );
@@ -366,7 +401,7 @@ function renderState(flow, store, anchor, nav, gps, sent) {
         anchor,
         `<h2>Check your observation</h2>
          <dl class="preview">
-           <dt>Barrier</dt><dd>${esc(category)}</dd><dd>${button('EDIT:category', 'Change', 'small')}</dd>
+           <dt>${kindWord(flow.kindOf(d.category))}</dt><dd>${esc(category)}</dd><dd>${button('EDIT:category', 'Change', 'small')}</dd>
            <dt>Details</dt><dd>${esc(severity)}${d.unsure ? ', not sure' : ''}</dd><dd>${button('EDIT:details', 'Change', 'small')}</dd>
            <dt>Location</dt><dd>${icon('pin')} The feature you selected, near ${esc(store.getSection(d.sectionId)?.name ?? section.name)}${d.position ? ' (GPS saved)' : ''}</dd><dd></dd>
            ${d.lightLevel != null ? `<dt>Light</dt><dd>${describeLight(d.lightLevel)}, ${Math.round(d.lightLevel * 100)}% (camera reading)</dd><dd></dd>` : ''}
@@ -381,12 +416,35 @@ function renderState(flow, store, anchor, nav, gps, sent) {
     case 'SUBMITTED':
       body = worldPanel(
         anchor,
-        `<div class="row">${icon('check')}<h2>Observation saved – awaiting review</h2></div>
+        `<div class="row">${icon('check')}<h2>${kindWord(ctx.lastObservation?.kind)} saved – awaiting review</h2></div>
          ${sentLine(sent, store.listObservations().at(-1)?.time ?? 0)}
          <footer>${button('NEXT', 'Back to the route', 'primary')}</footer>`,
         'narrow',
       );
       break;
+
+    // 3.2 View past records (D25): is the earlier record still true?
+    case 'PAST_RECORD': {
+      const section = store.getSection(ctx.pastRecordSectionId);
+      const record = section.pastRecord;
+      const label = focus.categories.find((c) => c.id === record.category)?.label ?? record.category;
+      const answers =
+        record.kind === 'feature'
+          ? button('STILL_WORKING', 'Still working', 'primary') + button('NOT_WORKING', 'Not working')
+          : button('STILL_THERE', 'Still there', 'primary') + button('CLEARED', 'Cleared');
+      // Opens straight ahead of where you are looking: in Cardboard that is
+      // the pin you just looked at.
+      body = worldPanel(
+        anchor,
+        `<p class="muted">${kindWord(record.kind)} reported ${esc(shortDate(record.date))} · review: ${esc(record.status)}</p>
+         <h2>${esc(label)}</h2>
+         <p>${esc(record.label)}</p>
+         <h3>${record.kind === 'feature' ? 'Is it still working?' : 'Is it still there?'}</h3>
+         <div class="column">${answers}${button('BACK', 'Back to the route')}</div>`,
+        'narrow',
+      );
+      break;
+    }
 
     // 5.1 Summary
     case 'SUMMARY':
@@ -395,7 +453,7 @@ function renderState(flow, store, anchor, nav, gps, sent) {
         `<h2>Mission complete</h2>
          <ul class="stats">
            <li><strong>${ctx.passed.length}</strong> of ${mission.sectionIds.length} survey points passed</li>
-           <li><strong>${ctx.observationIds.length}</strong> barriers reported</li>
+           ${summaryCounts(store, ctx)}
          </ul>
          <p class="muted">Points you passed without reporting anything count as "checked, no barrier found". Each observation is checked by an independent reviewer before researchers use it to study access on campus.</p>
          ${sentLine(sent, store.lastMissionRun()?.finishedAt ?? 0)}
@@ -413,5 +471,37 @@ function renderState(flow, store, anchor, nav, gps, sent) {
   // Light bar for Lighting missions, while walking and surveying.
   const light = ctx.focusId === 'lighting' && LIGHT_STATES.has(state) && !ctx.overlaysHidden ? lightMeter() : '';
 
-  return body + light + lock + hintChips(flow);
+  return body + light + lock + hintChips(flow, pastPin);
+}
+
+// D24: the category list in two groups, barriers first.
+function categoryOptions(focus, draft, kind) {
+  return focus.categories
+    .filter((c) => (c.kind ?? 'barrier') === kind)
+    .map((c) => {
+      const chosen = c.id === draft.category ? 'chosen' : '';
+      const tag = c.id === draft.suggestedCategory ? '<em class="tag">Suggested</em>' : '';
+      return `<li><button class="option ${chosen}" data-command="SET_CATEGORY:${c.id}"><span>${esc(c.label)}</span>${tag}</button></li>`;
+    })
+    .join('');
+}
+
+// D25: the answers to an earlier record, as shown to the volunteer.
+const RECHECK_ANSWERS = {
+  'still-there': 'still there',
+  cleared: 'cleared',
+  'still-working': 'still working',
+  'not-working': 'not working',
+};
+
+// 5.1 Summary counts (D24, D25): barriers, accessible features, earlier records checked.
+function summaryCounts(store, ctx) {
+  const mine = store.listObservations().filter((o) => ctx.observationIds.includes(o.id));
+  const rechecks = mine.filter((o) => o.recheckOf).length;
+  const features = mine.filter((o) => !o.recheckOf && o.kind === 'feature').length;
+  const barriers = mine.length - rechecks - features;
+  return `
+    <li><strong>${barriers}</strong> ${barriers === 1 ? 'barrier' : 'barriers'} reported</li>
+    <li><strong>${features}</strong> accessible ${features === 1 ? 'feature' : 'features'} recorded</li>
+    ${rechecks ? `<li><strong>${rechecks}</strong> earlier ${rechecks === 1 ? 'record' : 'records'} checked</li>` : ''}`;
 }

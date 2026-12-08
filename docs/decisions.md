@@ -170,3 +170,37 @@ These entries become report text for Sections 4.5 (hi-fi v1) and 4.6 (hi-fi v2).
 - **What stays on the computer:** evaluation sessions that need the live view (D16) or the data sent back (D14) still use `npm run dev` / `npm run phone`. The computer's planner also has "Send to phone"; its link opens the online copy.
 - **Requirements:** TR1 (routes planned by the researchers), TR5 (no personal data leaves the phone), TR7 (works without a connection to the research computer).
 - **Evidence:** project team request, 5 Dec.
+
+### D24 · 8 Dec 2026 · Record accessible features as well as barriers
+- **Decision:** each focus now also lists **accessible features** that are present, in their own group under an "Accessible features" label below the barriers. Step-free access: Lift; Ramp or dropped kerb present. Tactile & signage: Tactile paving present; Sign to the lift or step-free route. Lighting: Well-lit route. Every category in `src/data/focuses.json` has a `kind` ("barrier" or "feature"). The heading of the category list is now "What did you find?". The red "Report barrier" button stays as it is. Preview says "Accessible feature" (or "Barrier") beside the category, Submitted says "Accessible feature saved – awaiting review", and the summary counts barriers reported and accessible features recorded separately.
+- **Data:** `kind` is saved with each observation, so it is included in what the phone sends to the research computer and in the planner's "Download all (JSON)"; the planner's received-data list shows "(accessible feature)" or "(barrier)".
+- **Not changed:** the Details screen still asks "How much does it affect the path?" for a feature (it is optional and "Skip" is the default); the rules for this round were to change only what was listed.
+- **Why:** researchers need to know where good access exists as well as where it fails (a lift or dropped kerb that is present is as useful for route planning as one that is missing).
+- **Requirements:** UR4, TR3 (the report will say "barrier or accessible feature").
+- **Evidence:** hi-fi v2 change list, 8 Dec (report 1.1, 2.2–2.4).
+
+### D25 · 8 Dec 2026 · Earlier records shown on the feature
+- **Decision:** two route points carry an earlier record (`pastRecord` in `src/data/sections.json`): an Obstruction, "Fencing across dropped kerb", at the bus-stop crossing, and a Lift, "Lift beside the steps – working", at the lift entrance, both reported 3 Dec. When the volunteer is within 30 metres (or the point is next, without GPS), a small world-locked pin shows the category and "Reported 3 Dec". Looking at the pin for 2 seconds (or tapping it in handheld mode) opens the new **`PAST_RECORD`** screen: "Still there / Cleared" for a barrier, "Still working / Not working" for a feature, and "Back to the route". The answer is saved as a new observation with today's date, the earlier record's category and kind, `recheckOf` (the earlier record's id) and `answer`; then the volunteer is back on the route, where the card says "Earlier record updated: …". Each record can be answered once per mission; the pin is hidden while recording is locked for walking (TR6) and when overlays are hidden (UR2). The summary counts "earlier records checked".
+- **Route points:** in `data/route.json`, point 3 now has the id `bus-stop-crossing` and point 13 the id `lift-entrance`, so they pick up these records (and those sections' suggested categories, which keeps the evaluation's error path). Their positions were not changed; if they are not at the real crossing and lift, move them in the planner.
+- **Why:** this is AR reason 2: comparing an earlier observation with the same feature on a later visit, in place. It answers round 1 feedback asking for "last seen / still there / cleared".
+- **Requirements:** UR7 (see earlier observations and their status), UR4, TR3, TR4.
+- **Evidence:** hi-fi v2 change list, 8 Dec (report 2.4, 4.6.3); feedback round 1 (L1–L4).
+
+### D26 · 8 Dec 2026 · Route name: "Bus stop to the Library"
+- **Decision:** the route is called "Bus stop to the Library" in `data/route.json`, the mission card and the `_about` text of `src/data/sections.json`. The mission's internal id (`bus-stop-to-parade`) and the lift-entrance section's name are unchanged.
+- **Why:** the report names the route "the University of Bath bus stop to the Library".
+- **Requirements:** TR1.
+- **Evidence:** hi-fi v2 change list, 8 Dec (report 1.1, 2.2).
+
+### D27 · 8 Dec 2026 · Participant codes R, L, P and W
+- **Decision:** the data tools use the report's codes: requirements **R1–R12** (sheets A and B together), lo-fi feedback rounds 1 and 2 **L1–L4** (the same four people in both rounds, so sheet C has a Round column and the export puts both rounds in one file per person), hi-fi v1 feedback round 3 **P5–P7**, and the formal evaluation **W01–W10** (folder `W_evaluation/W01/`, files `W01_SUS.jpg`, `W01_log.json`). Changed in `docs/participant-data-guide.md`, `participant-data/build_workbook.py` and the blank workbook it makes, the templates (`W_evaluation-session.txt` replaces `E_…`), and `export_participant_data.py` (which checks the codes and lists what they mean in the ReadMe it writes). `Export to zip.bat` contains no codes, so it is unchanged.
+- **Note:** the team's working copy of the workbook (in Downloads) was not opened or changed; its codes need renaming by the team.
+- **Why:** the report (3.5) and the data zip use R, L, P and W codes.
+- **Requirements:** TR5 (participant codes, no names).
+- **Evidence:** hi-fi v2 change list, 8 Dec.
+
+### D28 · 8 Dec 2026 · Cardboard mode: no button to press
+- **Decision:** in Cardboard mode the screen never mentions pressing or holding a button. The "Press …" / "Hold …" hint chips are shown only in handheld mode; Cardboard shows look-and-wait chips instead ("Look and wait to select", "Hold still 2 seconds to select", "Look at the pin and wait to check it", "Look down for options"). Targeting says "Put it inside the circle and hold still 2 seconds to select. A yellow highlight marks it."; the category list ends "look at a category and wait.". Every action that was only on a button hold is reachable by looking: "Back to the route" is now in the look-down options menu while targeting, and "Hide guidance" was already there. Tap and keyboard still work in handheld mode and on the desktop.
+- **Why:** the Cardboard viewer used for the evaluation has no button; every choice is made by looking (D12, D13).
+- **Requirements:** UR5 (flexible input), UR2.
+- **Evidence:** hi-fi v2 change list, 8 Dec (report 3.5, 4.6.1).
