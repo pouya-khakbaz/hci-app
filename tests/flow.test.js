@@ -157,7 +157,7 @@ describe('selecting a feature (UR3)', () => {
 });
 
 describe('safety lock while moving (TR6)', () => {
-  it('blocks Report barrier while walking', () => {
+  it('blocks Report survey while moving', () => {
     toRoute();
     send('MOVING');
     expect(send('REPORT')).toBe(false);

@@ -204,3 +204,9 @@ These entries become report text for Sections 4.5 (hi-fi v1) and 4.6 (hi-fi v2).
 - **Why:** the Cardboard viewer used for the evaluation has no button; every choice is made by looking (D12, D13).
 - **Requirements:** UR5 (flexible input), UR2.
 - **Evidence:** hi-fi v2 change list, 8 Dec (report 3.5, 4.6.1).
+
+### D29 · 8 Dec 2026 · "Report survey" and "Stop moving"
+- **Decision:** the red button on the route (and its hint chip) now says **"Report survey"** instead of "Report barrier" (same colour and position). The safety warning on the mission map and focus screens says **"Stop moving"** instead of "Stop walking".
+- **Why:** since D24 the same button also records accessible features such as a lift, which is not a barrier. "Stop walking" assumes everyone walks; "Stop moving" includes wheelchair users and other volunteers who do not walk. Changes the D24 note that kept the "Report barrier" label.
+- **Requirements:** UR4, UR5; inclusive wording for people with access needs (Section 3).
+- **Evidence:** project team request, 8 Dec.

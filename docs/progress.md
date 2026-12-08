@@ -12,7 +12,8 @@ One entry per working session: what was built, what works, what is next, questio
 - **D26:** the route is now "Bus stop to the Library".
 - **D27:** participant codes R1–R12, L1–L4 (rounds 1 and 2), P5–P7 (round 3), W01–W10 (evaluation) in the guide, the blank workbook, the templates and the export script.
 - **D28:** Cardboard mode never mentions pressing or holding a button; look-and-wait wording instead, and "Back to the route" is in the look-down menu while targeting.
-- 98 tests pass (new `tests/hud.test.js`); the app and the online copy build.
+- **D29 (project team request):** the red button says "Report survey" (a lift is not a barrier) and the warning says "Stop moving" instead of "Stop walking" (includes wheelchair users).
+- 100 tests pass (new `tests/hud.test.js`); the app and the online copy build.
 
 **Works (desktop preview, simulated GPS on the 20-point route)**
 - Handheld: pin at point 3 → Still there → back on the route with "Earlier record updated: still there"; Report → Lift → Preview "Accessible feature: Lift" → "Accessible feature saved" → summary "0 barriers reported, 1 accessible feature recorded, 1 earlier record checked".

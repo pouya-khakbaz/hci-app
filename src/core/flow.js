@@ -368,10 +368,10 @@ export function frameActions(state, ctx) {
     case 'GUIDANCE':
       // D22: the main action while walking is reporting a barrier.
       // At the end of the route it is finishing the mission.
-      if (ctx.routeDone) return { press: 'FINISH', pressLabel: 'Finish mission', hold: 'REPORT', holdLabel: 'Report barrier' };
+      if (ctx.routeDone) return { press: 'FINISH', pressLabel: 'Finish mission', hold: 'REPORT', holdLabel: 'Report survey' };
       return {
         press: 'REPORT',
-        pressLabel: 'Report barrier',
+        pressLabel: 'Report survey', // D29: covers barriers and accessible features
         hold: 'TOGGLE_OVERLAYS',
         holdLabel: ctx.overlaysHidden ? 'Show guidance' : 'Hide guidance',
       };

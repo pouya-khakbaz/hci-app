@@ -72,7 +72,8 @@ const button = (command, label, cls = '') =>
 const worldPanel = (anchor, inner, cls = '') =>
   `<section class="panel world-panel ${cls}" data-yaw="${anchor.yaw}" data-pitch="${anchor.pitch}">${inner}</section>`;
 
-const stopWalking = `<span class="warn">${icon('warning')} Stop walking</span>`;
+// D29: "Stop moving", not "Stop walking", so it includes wheelchair users.
+const stopMoving = `<span class="warn">${icon('warning')} Stop moving</span>`;
 
 // Look-down options menu (Cardboard only, decision D13).
 // Some screens keep their text in a corner of the view so the path ahead
@@ -200,7 +201,7 @@ function renderState(flow, store, anchor, nav, gps, sent, pastPin) {
     case 'MISSION_MAP':
       body = worldPanel(
         anchor,
-        `<header><h2>Nearby sections</h2>${stopWalking}</header>
+        `<header><h2>Nearby sections</h2>${stopMoving}</header>
          ${routeMap(store, null)}
          <footer class="spread">${gpsLine(gps)}${button('NEXT', 'Start a mission', 'primary')}</footer>`,
         'wide',
@@ -230,7 +231,7 @@ function renderState(flow, store, anchor, nav, gps, sent, pastPin) {
       const missions = store.missionsFor(ctx.focusId);
       body = worldPanel(
         anchor,
-        `<header><h2>${esc(focus.label)}</h2>${stopWalking}</header>
+        `<header><h2>${esc(focus.label)}</h2>${stopMoving}</header>
          ${missions
            .map(
              (m) => `<div class="mission">
@@ -251,7 +252,7 @@ function renderState(flow, store, anchor, nav, gps, sent, pastPin) {
     case 'GUIDANCE': {
       const total = mission.sectionIds.length;
       const done = ctx.routeDone;
-      const report = button('REPORT', 'Report barrier', 'record');
+      const report = button('REPORT', 'Report survey', 'record'); // D29: a lift is not a barrier
       const options = tray(
         (done ? button('FINISH', 'Finish mission', 'primary') + report : report) +
           button('TOGGLE_OVERLAYS', ctx.overlaysHidden ? 'Show guidance' : 'Hide guidance') +

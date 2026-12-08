@@ -126,3 +126,18 @@ describe('route name (D26)', () => {
     expect(sectionsData._about).toContain('bus stop to the Library');
   });
 });
+
+describe('inclusive wording (D29)', () => {
+  it('the report button says "Report survey", not "Report barrier"', () => {
+    const html = render(); // GUIDANCE
+    expect(html).toContain('Report survey');
+    expect(html).not.toContain('Report barrier');
+  });
+
+  it('the safety warning says "Stop moving", not "Stop walking"', () => {
+    flow = createFlow(store); // back to the mission map
+    const html = render();
+    expect(html).toContain('Stop moving');
+    expect(html).not.toMatch(/walking/i);
+  });
+});
